@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { expensesApi } from '../../services/expenses';
 import { useAuth } from '../../context/use-auth';
+import { getJakartaDateString } from '../../lib/utils';
 import type { Expense, ExpenseCategory } from '../../types/expenses';
 
 const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
@@ -38,7 +39,7 @@ export const ExpensesPage: React.FC = () => {
   // Form State
   const [category, setCategory] = useState<ExpenseCategory>('DETERGENT');
   const [amount, setAmount] = useState<number>(50000);
-  const [expenseDate, setExpenseDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [expenseDate, setExpenseDate] = useState<string>(getJakartaDateString(0));
   const [description, setDescription] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
