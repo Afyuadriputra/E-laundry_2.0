@@ -17,7 +17,7 @@ describe('Frontend Pure Utility Functions (FE-01)', () => {
     });
 
     it('ignores falsy values', () => {
-      expect(cn('btn', false && 'btn-active', null, undefined, 'btn-primary')).toBe(
+      expect(cn('btn', false, null, undefined, 'btn-primary')).toBe(
         'btn btn-primary'
       );
     });
@@ -32,9 +32,7 @@ describe('Frontend Pure Utility Functions (FE-01)', () => {
 
     it('handles zero and invalid inputs gracefully', () => {
       expect(formatRupiah(0)).toContain('0');
-      // @ts-expect-error testing invalid input
       expect(formatRupiah(null)).toBe('Rp 0');
-      // @ts-expect-error testing invalid input
       expect(formatRupiah(undefined)).toBe('Rp 0');
     });
   });
