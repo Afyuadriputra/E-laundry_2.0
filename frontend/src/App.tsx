@@ -10,6 +10,7 @@ import { ServicesPage } from './pages/services/services-page';
 import { OrdersPage } from './pages/orders/orders-page';
 import { ExpensesPage } from './pages/expenses/expenses-page';
 import { DeliveryPage } from './pages/delivery/delivery-page';
+import { PublicPickupPage } from './pages/delivery/public-pickup-page';
 import { ReportsPage } from './pages/reports/reports-page';
 import { PublicTrackingPage } from './pages/tracking/public-tracking-page';
 import { reportsApi } from './services/reports';
@@ -23,6 +24,7 @@ import {
   AlertTriangle,
   Package,
   CreditCard,
+  RefreshCw,
 } from 'lucide-react';
 
 const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({ onNavigate }) => {
@@ -65,7 +67,17 @@ const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({ onNavi
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-sm font-semibold text-teal-700">RINGKASAN OPERASIONAL</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Selamat datang, {user.full_name}</h1><p className="mt-1 text-sm text-slate-600">Pantau pekerjaan laundry Anda hari ini.</p></div>
-        {['OWNER', 'CASHIER'].includes(user.role) && <button onClick={() => onNavigate('orders')} className="min-h-[44px] rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">Lihat pesanan</button>}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => { setLoadError(false); setIsLoading(true); setRetry((value) => value + 1); }}
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Segarkan</span>
+          </button>
+          {['OWNER', 'CASHIER'].includes(user.role) && <button onClick={() => onNavigate('orders')} className="min-h-[44px] rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">Lihat pesanan</button>}
+        </div>
       </div>
       {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Ringkasan belum dapat dimuat. <button className="font-semibold underline" onClick={() => { setLoadError(false); setIsLoading(true); setRetry((value) => value + 1); }}>Coba lagi</button></div>}
       {isLoading && <p role="status" className="text-sm text-slate-600">Memuat ringkasan...</p>}
@@ -135,9 +147,19 @@ const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({ onNavi
               >
                 Rp {(summary?.simple_cash_difference ?? 0).toLocaleString('id-ID')}
               </div>
-              <p className="text-xs text-slate-500 mt-1">Uang Masuk - Pengeluaran</p>
+                <p className="text-xs text-slate-500 mt-1">Uang Masuk - Pengeluaran</p>
             </div>
           </div>
+          {summary?.outstanding_receivables !== undefined && summary?.outstanding_receivables !== null && (
+            <div className="bg-amber-50/70 rounded-2xl border border-amber-200 px-5 py-3.5 flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-900">
+                Piutang Belum Lunas (Aktif)
+              </span>
+              <span className="text-base font-bold text-amber-800 font-mono">
+                Rp {(summary.outstanding_receivables ?? 0).toLocaleString('id-ID')}
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -194,11 +216,14 @@ const AppContent: React.FC = () => {
   const { user, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
 
-  // Check if unauthenticated public customer tracking is requested
+  // Check if unauthenticated public customer tracking or pickup intake is requested
   const path = window.location.pathname;
   if (path.startsWith('/track/')) {
     const token = path.replace(/^\/track\//, '').split('/')[0];
     return <PublicTrackingPage token={token} />;
+  }
+  if (path === '/pickup') {
+    return <PublicPickupPage />;
   }
 
   if (isLoading) {
