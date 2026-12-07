@@ -5,6 +5,7 @@ import type {
   OrderTransitionInput,
 } from '../../types/orders';
 import { apiClient, type ApiResponse } from '../../lib/api-client';
+import { isVersionConflictError, normalizeApiErrorMessage } from '../../lib/utils';
 import { useAuth } from '../../context/use-auth';
 import { paymentsApi } from '../../services/payments';
 import type { OrderPaymentSummary, Payment } from '../../types/payments';
@@ -130,8 +131,15 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderId, onBac
       setIsHandoffModalOpen(false);
       await fetchOrderDetail();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal mengubah status pengerjaan';
-      setActionError(msg);
+      if (isVersionConflictError(err)) {
+        await fetchOrderDetail();
+        setIsHandoffModalOpen(false);
+        setActionError(
+          'Pesanan telah diperbarui oleh petugas lain. Data terbaru telah dimuat ulang; silakan tinjau kembali sebelum mengulangi aksi.',
+        );
+      } else {
+        setActionError(normalizeApiErrorMessage(err, 'Gagal mengubah status pengerjaan'));
+      }
     } finally {
       setIsTransitioning(false);
     }
@@ -147,14 +155,25 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderId, onBac
     try {
       const res = await apiClient<ApiResponse<OrderDetail>>(`/orders/${orderId}/cancel`, {
         method: 'POST',
-        body: JSON.stringify({ reason: cancelReason }),
+        body: JSON.stringify({
+          cancellation_reason: cancelReason.trim(),
+          expected_version: order.version,
+        }),
       });
       setOrder(res.data);
       setIsCancelModalOpen(false);
       setCancelReason('');
+      await fetchOrderDetail();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal membatalkan pesanan';
-      setActionError(msg);
+      if (isVersionConflictError(err)) {
+        await fetchOrderDetail();
+        setIsCancelModalOpen(false);
+        setActionError(
+          'Pesanan telah diperbarui oleh petugas lain. Data terbaru telah dimuat ulang; silakan tinjau kembali sebelum membatalkan.',
+        );
+      } else {
+        setActionError(normalizeApiErrorMessage(err, 'Gagal membatalkan pesanan'));
+      }
     } finally {
       setIsTransitioning(false);
     }
