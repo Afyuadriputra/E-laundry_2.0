@@ -1,0 +1,724 @@
+{
+  "results": [
+    {
+      "name": "01_public_login",
+      "size": "desktop",
+      "role": "Publik",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "01_public_login_error",
+      "size": "desktop",
+      "role": "Publik",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "02_public_tracking",
+      "size": "desktop",
+      "role": "Publik",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "03_owner_dashboard",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "04_orders_list",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "05_orders_create",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "06_orders_detail",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "07_modal_payment",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "08_modal_payment_void",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "09_modal_invoice",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "09_invoice_html",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "10_services_list",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "11_services_form",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "12_customers_list",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "13_customers_form",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "14_delivery_management",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "15_finance_expenses",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "16_reports_orders",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "17_reports_finances",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "18_reports_outstanding",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "19_users_management",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "20_settings_business",
+      "size": "desktop",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "21_role_cashier_dashboard_orders",
+      "size": "desktop",
+      "role": "kasir_ani",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "22_role_staff_orders",
+      "size": "desktop",
+      "role": "staff_uiux",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "23_role_courier_tasks",
+      "size": "desktop",
+      "role": "kurir_doni",
+      "status": "OK",
+      "width": {
+        "client": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "01_public_login",
+      "size": "mobile",
+      "role": "Publik",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "01_public_login_error",
+      "size": "mobile",
+      "role": "Publik",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "02_public_tracking",
+      "size": "mobile",
+      "role": "Publik",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "03_owner_dashboard",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "04_orders_list",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "05_orders_create",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "06_orders_detail",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "07_modal_payment",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "08_modal_payment_void",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "09_modal_invoice",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "09_invoice_html",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 480
+      }
+    },
+    {
+      "name": "10_services_list",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "11_services_form",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "12_customers_list",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "13_customers_form",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "14_delivery_management",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "15_finance_expenses",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "16_reports_orders",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "17_reports_finances",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "18_reports_outstanding",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "19_users_management",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "20_settings_business",
+      "size": "mobile",
+      "role": "OWNER",
+      "status": "OK",
+      "width": {
+        "client": 390,
+        "scroll": 390
+      }
+    }
+  ],
+  "logs": [
+    "desktop 01_public_login HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 01_public_login console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 01_public_login HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 01_public_login console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 01_public_login_error HTTP 401 http://127.0.0.1:15173/api/v1/auth/login",
+    "desktop 01_public_login_error console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 02_public_tracking HTTP 404 http://127.0.0.1:15173/api/v1/tracking/[redacted]",
+    "desktop 02_public_tracking console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "desktop 02_public_tracking HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 02_public_tracking console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 02_public_tracking HTTP 404 http://127.0.0.1:15173/api/v1/tracking/[redacted]",
+    "desktop 02_public_tracking console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "desktop 02_public_tracking HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 02_public_tracking console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 03_owner_dashboard HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 03_owner_dashboard console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 03_owner_dashboard HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 03_owner_dashboard console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 03_owner_dashboard HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 03_owner_dashboard console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 03_owner_dashboard HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 03_owner_dashboard console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 04_orders_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 04_orders_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 04_orders_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 04_orders_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 06_orders_detail HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 06_orders_detail console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 06_orders_detail HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 06_orders_detail console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 09_modal_invoice HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 09_modal_invoice console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 09_modal_invoice HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 09_modal_invoice console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 09_invoice_html HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 09_invoice_html console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 09_invoice_html HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 09_invoice_html console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 10_services_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 10_services_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 10_services_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 10_services_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 11_services_form HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 11_services_form console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 11_services_form HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 11_services_form console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 12_customers_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 12_customers_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 12_customers_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 12_customers_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 13_customers_form HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 13_customers_form console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 13_customers_form HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 13_customers_form console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 14_delivery_management HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 14_delivery_management console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 14_delivery_management HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 14_delivery_management console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 15_finance_expenses HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 15_finance_expenses console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 15_finance_expenses HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 15_finance_expenses console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 16_reports_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 16_reports_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 16_reports_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 16_reports_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 17_reports_finances HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 17_reports_finances console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 17_reports_finances HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 17_reports_finances console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 18_reports_outstanding HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 18_reports_outstanding console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 18_reports_outstanding HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 18_reports_outstanding console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 19_users_management HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 19_users_management console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 19_users_management HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 19_users_management console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 20_settings_business HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 20_settings_business console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 20_settings_business HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 20_settings_business console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 21_role_cashier_dashboard_orders HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 21_role_cashier_dashboard_orders console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 21_role_cashier_dashboard_orders HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 21_role_cashier_dashboard_orders console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 21_role_cashier_dashboard_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 21_role_cashier_dashboard_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 21_role_cashier_dashboard_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 21_role_cashier_dashboard_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 21_role_cashier_dashboard_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 21_role_cashier_dashboard_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 21_role_cashier_dashboard_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 21_role_cashier_dashboard_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 22_role_staff_orders HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 22_role_staff_orders HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 22_role_staff_orders HTTP 403 http://127.0.0.1:15173/api/v1/reports/dashboard",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 22_role_staff_orders console: Failed to load dashboard metrics ApiError: Akses ditolak: role 'STAFF' tidak memiliki izin untuk aksi ini.\n    at apiClient (http://127.0.0.1:15173/src/lib/api-client.ts:57:9)\n    at async Object.getDashboardSummary (http://127.0.0.1:15173/src/services/reports.ts:8:15)\n    at async Promise.all (index 0)\n    at async loadMetrics (http://127.0.0.1:15173/src/App.tsx:32:31)",
+    "desktop 22_role_staff_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 22_role_staff_orders HTTP 403 http://127.0.0.1:15173/api/v1/reports/dashboard",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 22_role_staff_orders console: Failed to load dashboard metrics ApiError: Akses ditolak: role 'STAFF' tidak memiliki izin untuk aksi ini.\n    at apiClient (http://127.0.0.1:15173/src/lib/api-client.ts:57:9)\n    at async Object.getDashboardSummary (http://127.0.0.1:15173/src/services/reports.ts:8:15)\n    at async Promise.all (index 0)\n    at async loadMetrics (http://127.0.0.1:15173/src/App.tsx:32:31)",
+    "desktop 22_role_staff_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 22_role_staff_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 22_role_staff_orders HTTP 403 http://127.0.0.1:15173/api/v1/reports/dashboard",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 22_role_staff_orders console: Failed to load dashboard metrics ApiError: Akses ditolak: role 'STAFF' tidak memiliki izin untuk aksi ini.\n    at apiClient (http://127.0.0.1:15173/src/lib/api-client.ts:57:9)\n    at async Object.getDashboardSummary (http://127.0.0.1:15173/src/services/reports.ts:8:15)\n    at async Promise.all (index 0)\n    at async loadMetrics (http://127.0.0.1:15173/src/App.tsx:32:31)",
+    "desktop 22_role_staff_orders HTTP 403 http://127.0.0.1:15173/api/v1/reports/dashboard",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 22_role_staff_orders console: Failed to load dashboard metrics ApiError: Akses ditolak: role 'STAFF' tidak memiliki izin untuk aksi ini.\n    at apiClient (http://127.0.0.1:15173/src/lib/api-client.ts:57:9)\n    at async Object.getDashboardSummary (http://127.0.0.1:15173/src/services/reports.ts:8:15)\n    at async Promise.all (index 0)\n    at async loadMetrics (http://127.0.0.1:15173/src/App.tsx:32:31)",
+    "desktop 22_role_staff_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 22_role_staff_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "desktop 23_role_courier_tasks HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 23_role_courier_tasks HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop 23_role_courier_tasks HTTP 403 http://127.0.0.1:15173/api/v1/reports/dashboard",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 23_role_courier_tasks console: Failed to load dashboard metrics ApiError: Akses ditolak: role 'COURIER' tidak memiliki izin untuk aksi ini.\n    at apiClient (http://127.0.0.1:15173/src/lib/api-client.ts:57:9)\n    at async Object.getDashboardSummary (http://127.0.0.1:15173/src/services/reports.ts:8:15)\n    at async Promise.all (index 0)\n    at async loadMetrics (http://127.0.0.1:15173/src/App.tsx:32:31)",
+    "desktop 23_role_courier_tasks HTTP 403 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 23_role_courier_tasks HTTP 403 http://127.0.0.1:15173/api/v1/reports/dashboard",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 23_role_courier_tasks console: Failed to load dashboard metrics ApiError: Akses ditolak: role 'COURIER' tidak memiliki izin untuk aksi ini.\n    at apiClient (http://127.0.0.1:15173/src/lib/api-client.ts:57:9)\n    at async Object.getDashboardSummary (http://127.0.0.1:15173/src/services/reports.ts:8:15)\n    at async Promise.all (index 0)\n    at async loadMetrics (http://127.0.0.1:15173/src/App.tsx:32:31)",
+    "desktop 23_role_courier_tasks HTTP 403 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 23_role_courier_tasks HTTP 403 http://127.0.0.1:15173/api/v1/reports/dashboard",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 23_role_courier_tasks console: Failed to load dashboard metrics ApiError: Akses ditolak: role 'COURIER' tidak memiliki izin untuk aksi ini.\n    at apiClient (http://127.0.0.1:15173/src/lib/api-client.ts:57:9)\n    at async Object.getDashboardSummary (http://127.0.0.1:15173/src/services/reports.ts:8:15)\n    at async Promise.all (index 0)\n    at async loadMetrics (http://127.0.0.1:15173/src/App.tsx:32:31)",
+    "desktop 23_role_courier_tasks HTTP 403 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 23_role_courier_tasks HTTP 403 http://127.0.0.1:15173/api/v1/reports/dashboard",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "desktop 23_role_courier_tasks console: Failed to load dashboard metrics ApiError: Akses ditolak: role 'COURIER' tidak memiliki izin untuk aksi ini.\n    at apiClient (http://127.0.0.1:15173/src/lib/api-client.ts:57:9)\n    at async Object.getDashboardSummary (http://127.0.0.1:15173/src/services/reports.ts:8:15)\n    at async Promise.all (index 0)\n    at async loadMetrics (http://127.0.0.1:15173/src/App.tsx:32:31)",
+    "desktop 23_role_courier_tasks HTTP 403 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "desktop 23_role_courier_tasks console: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "mobile 01_public_login HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "mobile 01_public_login console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile 01_public_login HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "mobile 01_public_login console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile 01_public_login_error HTTP 401 http://127.0.0.1:15173/api/v1/auth/login",
+    "mobile 01_public_login_error console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile 02_public_tracking HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "mobile 02_public_tracking console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile 02_public_tracking HTTP 404 http://127.0.0.1:15173/api/v1/tracking/[redacted]",
+    "mobile 02_public_tracking console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "mobile 02_public_tracking HTTP 404 http://127.0.0.1:15173/api/v1/tracking/[redacted]",
+    "mobile 02_public_tracking console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "mobile 02_public_tracking HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "mobile 02_public_tracking console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile 03_owner_dashboard HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "mobile 03_owner_dashboard console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile 03_owner_dashboard HTTP 401 http://127.0.0.1:15173/api/v1/auth/me",
+    "mobile 03_owner_dashboard console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile 03_owner_dashboard HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 03_owner_dashboard console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 03_owner_dashboard HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 03_owner_dashboard console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 04_orders_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 04_orders_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 04_orders_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 04_orders_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 06_orders_detail HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 06_orders_detail console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 06_orders_detail HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 06_orders_detail console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 08_modal_payment_void HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 08_modal_payment_void console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 09_modal_invoice HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 09_modal_invoice console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 09_modal_invoice HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 09_modal_invoice console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 09_invoice_html HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 09_invoice_html console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 09_invoice_html HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 09_invoice_html console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 10_services_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 10_services_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 10_services_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 10_services_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 11_services_form HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 11_services_form console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 11_services_form HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 11_services_form console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 12_customers_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 12_customers_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 12_customers_list HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 12_customers_list console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 13_customers_form HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 13_customers_form console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 13_customers_form HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 13_customers_form console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 14_delivery_management HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 14_delivery_management console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 14_delivery_management HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 14_delivery_management console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 15_finance_expenses HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 15_finance_expenses console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 15_finance_expenses HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 15_finance_expenses console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 16_reports_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 16_reports_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 16_reports_orders HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 16_reports_orders console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 17_reports_finances HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 17_reports_finances console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 17_reports_finances HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 17_reports_finances console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 18_reports_outstanding HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 18_reports_outstanding console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 18_reports_outstanding HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 18_reports_outstanding console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 19_users_management HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 19_users_management console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 19_users_management HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 19_users_management console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 20_settings_business HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 20_settings_business console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "mobile 20_settings_business HTTP 500 http://127.0.0.1:15173/api/v1/reports/overdue",
+    "mobile 20_settings_business console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+  ]
+}
