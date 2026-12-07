@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictException
@@ -53,17 +54,17 @@ class IdempotencyService:
                 IdempotencyRecord.operation == operation,
                 IdempotencyRecord.idempotency_key_hash == key_hash,
             )
+            .with_for_update()
             .first()
         )
 
         now = datetime.now(UTC)
 
         if existing:
-            # Check if expired
             expires_at = existing.expires_at
             if expires_at.tzinfo is None:
                 expires_at = expires_at.replace(tzinfo=UTC)
-            if expires_at < now:
+            if expires_at < now or existing.status == "FAILED":
                 db.delete(existing)
                 db.flush()
             elif existing.request_hash != request_hash:
@@ -79,7 +80,7 @@ class IdempotencyService:
                     message="Permintaan sedang diproses dalam transaksi lain. Mohon tunggu.",
                 )
 
-        # Create new processing record
+        # Create new processing record inside savepoint to handle simultaneous race cleanly
         record = IdempotencyRecord(
             id=uuid.uuid4(),
             scope_key=scope_key,
@@ -90,8 +91,17 @@ class IdempotencyService:
             created_at=now,
             expires_at=now + timedelta(minutes=ttl_minutes),
         )
-        db.add(record)
-        db.flush()
+        sp = db.begin_nested()
+        try:
+            db.add(record)
+            db.flush()
+            sp.commit()
+        except IntegrityError as exc:
+            sp.rollback()
+            raise ConflictException(
+                code="CONCURRENT_REQUEST_IN_FLIGHT",
+                message="Permintaan sedang diproses dalam transaksi lain. Mohon tunggu.",
+            ) from exc
         return record, True
 
     @classmethod
