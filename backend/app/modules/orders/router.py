@@ -1,9 +1,10 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Query, Request
+from fastapi import APIRouter, Body, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import ForbiddenException
 from app.core.permissions import require_owner_or_cashier, require_staff_or_above
 from app.db.session import get_db
 from app.modules.auth.dependencies import verify_csrf
@@ -20,7 +21,7 @@ from app.modules.orders.schemas import (
     OrderStatusTransitionRequest,
 )
 from app.modules.orders.service import OrderService
-from app.modules.users.models import User
+from app.modules.users.models import User, UserRole
 from app.shared.schemas.responses import StandardResponse
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
@@ -93,12 +94,14 @@ def create_order(
     data: OrderCreate,
     current_user: Annotated[User, Depends(require_owner_or_cashier)],
     db: Annotated[Session, Depends(get_db)],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> StandardResponse[OrderDetailResponse]:
     order = OrderService.create_order(
         db=db,
         business_id=current_user.business_id,
         user_id=current_user.id,
         data=data,
+        idempotency_key=idempotency_key,
     )
     # Refresh to load full relationships for detail
     detailed = OrderService.get_by_id(db, current_user.business_id, order.id)
@@ -161,6 +164,12 @@ def transition_order_status(
     current_user: Annotated[User, Depends(require_staff_or_above)],
     db: Annotated[Session, Depends(get_db)],
 ) -> StandardResponse[OrderDetailResponse]:
+    if body.to_status in (OperationalStatus.CANCELLED, OperationalStatus.COMPLETED) and (
+        current_user.role not in (UserRole.OWNER.value, UserRole.CASHIER.value)
+    ):
+        raise ForbiddenException(
+            f"Akses ditolak: hanya Owner atau Kasir yang dapat mengubah pesanan ke '{body.to_status.value}'."
+        )
     updated_order = OrderService.transition_status(
         db=db,
         business_id=current_user.business_id,
