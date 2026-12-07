@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/use-auth';
 import {
   LogOut,
   Menu,
   X,
   ShoppingBag,
+  LayoutDashboard,
+  Shirt,
   Users,
   Truck,
   CreditCard,
@@ -28,6 +30,20 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [mobileMenuOpen]);
 
   if (!user) return null;
 
@@ -38,7 +54,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     {
       id: 'dashboard',
       label: 'Ringkasan',
-      icon: ShoppingBag,
+      icon: LayoutDashboard,
       visible: true,
     },
     {
@@ -50,7 +66,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     {
       id: 'services',
       label: 'Layanan',
-      icon: ShieldCheck,
+      icon: Shirt,
       visible: ['OWNER', 'CASHIER', 'STAFF'].includes(role),
     },
     {
@@ -116,7 +132,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+    <div className="app-shell">
       {/* Mobile Top Navbar */}
       <header className="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-2.5">
@@ -131,7 +147,9 @@ export const AppShell: React.FC<AppShellProps> = ({
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 min-h-[44px] min-w-[44px] flex items-center justify-center"
-          aria-label="Toggle menu"
+          aria-label={mobileMenuOpen ? "Tutup menu" : "Buka menu"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-navigation"
         >
           {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
@@ -140,7 +158,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div className="md:hidden fixed inset-0 top-[61px] bg-slate-900/40 backdrop-blur-xs z-30">
-          <div className="bg-white border-b border-slate-200 p-4 space-y-1">
+          <div id="mobile-navigation" className="mobile-navigation bg-white border-b border-slate-200 p-4 space-y-1">
             <div className="px-3 py-2 mb-2 flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <p className="text-sm font-semibold text-slate-900">{user.full_name}</p>
@@ -155,6 +173,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               return (
                 <button
                   key={item.id}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => {
                     onTabChange?.(item.id);
                     setMobileMenuOpen(false);
@@ -186,8 +205,8 @@ export const AppShell: React.FC<AppShellProps> = ({
       )}
 
       {/* Desktop Sidebar Navigation */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 min-h-screen p-5 shrink-0">
-        <div className="flex items-center gap-3 px-2 mb-8">
+      <aside className="app-sidebar hidden md:flex flex-col p-5">
+        <div className="sidebar-brand flex items-center gap-3 px-2 mb-8">
           <div className="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold text-base shadow-sm">
             EL
           </div>
@@ -200,21 +219,22 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1">
+        <nav aria-label="Navigasi utama" className="sidebar-nav flex-1 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => onTabChange?.(item.id)}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium min-h-[44px] transition-colors ${
                   isActive
-                    ? 'bg-teal-50 text-teal-800 font-semibold shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'sidebar-active font-semibold'
+                    : 'sidebar-link'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? 'text-teal-700' : 'text-slate-400'}`} />
+                <Icon className={`w-5 h-5 ${isActive ? 'text-black' : 'text-slate-400'}`} />
                 <span>{item.label}</span>
               </button>
             );
@@ -222,7 +242,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         </nav>
 
         {/* User Card & Logout */}
-        <div className="pt-4 border-t border-slate-200 mt-4 space-y-3">
+        <div className="sidebar-account pt-4 border-t border-slate-200 mt-4 space-y-3">
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-bold text-slate-900 truncate">{user.full_name}</span>
@@ -243,7 +263,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       </aside>
 
       {/* Main Content Viewport */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+      <main ref={mainRef} className="app-main p-4 sm:p-6 lg:p-8">
         <div className="max-w-6xl mx-auto">{children}</div>
       </main>
     </div>
