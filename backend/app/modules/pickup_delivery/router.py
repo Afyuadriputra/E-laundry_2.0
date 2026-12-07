@@ -6,10 +6,12 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.exceptions import ForbiddenException
 from app.core.permissions import require_roles
 from app.db.session import get_db
 from app.modules.auth.dependencies import get_current_user, verify_csrf
 from app.modules.businesses.models import Business
+from app.modules.businesses.service import BusinessService
 from app.modules.pickup_delivery.models import DeliveryTask, PickupRequest
 from app.modules.pickup_delivery.schemas import (
     DeliveryStatusHistoryRead,
@@ -114,6 +116,12 @@ def create_public_pickup_request(
         target_business_id = active_biz.id if active_biz else uuid.uuid4()
     else:
         target_business_id = business_id
+
+    biz_settings = BusinessService.get_settings(db, target_business_id)
+    if not biz_settings.pickup_enabled:
+        raise ForbiddenException(
+            "Layanan penjemputan cucian sedang dinonaktifkan oleh pengelola outlet."
+        )
 
     pickup, raw_token = PickupDeliveryService.create_public_pickup_request(
         db, target_business_id, payload
@@ -285,8 +293,21 @@ def update_task_status(
     task_id: uuid.UUID,
     payload: DeliveryTaskStatusUpdate,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[
+        User,
+        Depends(require_roles(UserRole.OWNER, UserRole.CASHIER, UserRole.STAFF, UserRole.COURIER)),
+    ],
 ) -> StandardResponse[DeliveryTaskRead]:
+    # Enforce courier ownership: a COURIER can only update tasks assigned to them (BUG-M1-06)
+    if current_user.role == UserRole.COURIER.value:
+        existing_task = PickupDeliveryService.get_delivery_task(
+            db, task_id, current_user.business_id
+        )
+        if existing_task.courier_user_id != current_user.id:
+            raise ForbiddenException(
+                "Akses ditolak: kurir hanya dapat memperbarui tugas yang ditugaskan kepada dirinya."
+            )
+
     task = PickupDeliveryService.update_delivery_task_status(
         db, task_id, current_user.business_id, payload, current_user.id
     )
