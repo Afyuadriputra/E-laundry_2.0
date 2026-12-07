@@ -102,4 +102,10 @@ export interface OrderTransitionInput {
   reason?: string;
   cancellation_reason?: string;
   expected_version: number;
+  received_by_name?: string;
+}
+
+export interface OrderCancelInput {
+  cancellation_reason: string;
+  expected_version: number;
 }
