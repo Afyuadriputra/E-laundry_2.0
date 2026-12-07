@@ -1,8 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { Customer } from '../../types/customers';
 import type { LaundryService } from '../../types/services';
 import type { IntakeMethod, OrderCreateInput, ReturnMethod } from '../../types/orders';
+import type { BusinessSettings } from '../../types/settings';
 import { apiClient, type ApiResponse } from '../../lib/api-client';
+import {
+  calculateKiloanPreview,
+  createIdempotencyKey,
+  normalizeApiErrorMessage,
+} from '../../lib/utils';
 import {
   ShoppingBag,
   User,
@@ -24,7 +30,11 @@ interface CreateOrderPageProps {
 export const CreateOrderPage: React.FC<CreateOrderPageProps> = ({ onBack, onSuccess }) => {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [services, setServices] = useState<LaundryService[]>([]);
+  const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [isLoadingMeta, setIsLoadingMeta] = useState(true);
+
+  const idempotencyKeyRef = useRef<string>(createIdempotencyKey('ord'));
+  const lastPayloadSigRef = useRef<string>('');
 
   // Form State
   const [isNewCustomer, setIsNewCustomer] = useState(false);
@@ -51,17 +61,21 @@ export const CreateOrderPage: React.FC<CreateOrderPageProps> = ({ onBack, onSucc
     const loadInitialData = async () => {
       setIsLoadingMeta(true);
       try {
-        const [cRes, sRes] = await Promise.all([
+        const [cRes, sRes, stRes] = await Promise.all([
           apiClient<ApiResponse<Customer[]>>('/customers?limit=100'),
           apiClient<ApiResponse<LaundryService[]>>('/services?is_active=true'),
+          apiClient<ApiResponse<BusinessSettings>>('/settings').catch(() => null),
         ]);
         setCustomers(cRes.data);
         setServices(sRes.data);
+        if (stRes?.data) {
+          setSettings(stRes.data);
+        }
         if (sRes.data.length > 0) {
           setOrderItems([{ serviceId: sRes.data[0].id, quantity: '3.0' }]);
         }
       } catch (err) {
-        setErrorMessage(err instanceof Error ? err.message : 'Gagal memuat data formulir');
+        setErrorMessage(normalizeApiErrorMessage(err, 'Gagal memuat data formulir'));
       } finally {
         setIsLoadingMeta(false);
       }
@@ -87,7 +101,10 @@ export const CreateOrderPage: React.FC<CreateOrderPageProps> = ({ onBack, onSucc
     setOrderItems(updated);
   };
 
-  // Live Pricing Calculation Preview matching Python Decimal rules
+  const weightPrecision = settings?.weight_precision ?? 1;
+  const weightRoundingMode = settings?.weight_rounding_mode ?? 'HALF_UP';
+
+  // Live Pricing Calculation Preview matching Backend PricingEngine & BusinessSettings
   const calculateItemPreview = (serviceId: string, qtyStr: string) => {
     const service = services.find((s) => s.id === serviceId);
     if (!service) return { billableQty: 0, lineTotal: 0, note: '' };
@@ -96,18 +113,18 @@ export const CreateOrderPage: React.FC<CreateOrderPageProps> = ({ onBack, onSucc
     if (parsedQty <= 0) return { billableQty: 0, lineTotal: 0, note: 'Kuantitas tidak valid' };
 
     if (service.pricing_type === 'PER_KG') {
-      // Round to 0.1 kg (DEC-01)
-      const rounded = Math.round(parsedQty * 10) / 10;
-      // Enforce 3.0 kg floor (DEC-02)
-      const billable = Math.max(rounded, 3.0);
-      const total = Math.round(billable * service.unit_price);
+      const preview = calculateKiloanPreview(parsedQty, service.unit_price, {
+        weightPrecision,
+        roundingMode: weightRoundingMode,
+        minWeight: 3.0,
+      });
       let note = '';
-      if (rounded < 3.0) {
+      if (preview.appliedMinWeight) {
         note = 'Dikenakan minimum 3.0 kg per nota kiloan';
-      } else if (rounded !== parsedQty) {
-        note = `Dibulatkan ke ${rounded.toFixed(1)} kg`;
+      } else if (preview.roundedWeight !== parsedQty) {
+        note = `Dibulatkan ke ${preview.roundedWeight.toFixed(weightPrecision)} kg (${weightRoundingMode})`;
       }
-      return { billableQty: billable, lineTotal: total, note };
+      return { billableQty: preview.billableQty, lineTotal: preview.lineTotal, note };
     } else {
       const wholeQty = Math.floor(parsedQty);
       const total = wholeQty * service.unit_price;
@@ -156,14 +173,25 @@ export const CreateOrderPage: React.FC<CreateOrderPageProps> = ({ onBack, onSucc
         internal_notes: internalNotes.trim() || undefined,
       };
 
+      const payloadSig = JSON.stringify(payload);
+      if (lastPayloadSigRef.current && lastPayloadSigRef.current !== payloadSig) {
+        idempotencyKeyRef.current = createIdempotencyKey('ord');
+      }
+      lastPayloadSigRef.current = payloadSig;
+
       const res = await apiClient<ApiResponse<{ id: string }>>('/orders', {
         method: 'POST',
+        headers: {
+          'Idempotency-Key': idempotencyKeyRef.current,
+        },
         body: JSON.stringify(payload),
       });
 
+      idempotencyKeyRef.current = createIdempotencyKey('ord');
+      lastPayloadSigRef.current = '';
       onSuccess(res.data.id);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Gagal membuat pesanan');
+      setErrorMessage(normalizeApiErrorMessage(err, 'Gagal membuat pesanan'));
     } finally {
       setIsSubmitting(false);
     }
@@ -395,7 +423,15 @@ export const CreateOrderPage: React.FC<CreateOrderPageProps> = ({ onBack, onSucc
               </label>
               <select
                 value={returnMethod}
-                onChange={(e) => setReturnMethod(e.target.value as ReturnMethod)}
+                onChange={(e) => {
+                  const next = e.target.value as ReturnMethod;
+                  setReturnMethod(next);
+                  if (next === 'HOME_DELIVERY' && deliveryFee === 0 && settings?.default_delivery_fee) {
+                    setDeliveryFee(settings.default_delivery_fee);
+                  } else if (next === 'SELF_PICKUP' && deliveryFee === settings?.default_delivery_fee) {
+                    setDeliveryFee(0);
+                  }
+                }}
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm min-h-[44px]"
               >
                 <option value="SELF_PICKUP">Ambil Mandiri di Kasir</option>
