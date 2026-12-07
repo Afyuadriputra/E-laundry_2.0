@@ -23,7 +23,7 @@ def test_openapi_contract_conformance(client: TestClient):
 
     assert doc_path.exists(), f"Canonical contract file not found at {doc_path}"
 
-    with open(doc_path, "r", encoding="utf-8") as f:
+    with open(doc_path, encoding="utf-8") as f:
         canonical_spec = json.load(f)
 
     live_spec = app.openapi()
