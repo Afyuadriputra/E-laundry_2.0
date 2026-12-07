@@ -17,9 +17,7 @@ import type { DashboardSummary, OverdueOrder } from './types/reports';
 import {
   Activity,
   CheckCircle2,
-  Clock,
   Loader2,
-  ShieldCheck,
   TrendingUp,
   DollarSign,
   AlertTriangle,
@@ -27,11 +25,13 @@ import {
   CreditCard,
 } from 'lucide-react';
 
-const DashboardView: React.FC = () => {
+const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({ onNavigate }) => {
   const { user } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [overdueOrders, setOverdueOrders] = useState<OverdueOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -47,6 +47,7 @@ const DashboardView: React.FC = () => {
         }
       } catch (err) {
         console.error('Failed to load dashboard metrics', err);
+        if (!ignore) setLoadError(true);
       } finally {
         if (!ignore) setIsLoading(false);
       }
@@ -55,37 +56,20 @@ const DashboardView: React.FC = () => {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [retry]);
 
   if (!user) return null;
   const isOwner = user.role === 'OWNER';
 
   return (
     <div className="space-y-6">
-      {/* Welcome Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 mb-2">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Sesi Terotentikasi</span>
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Selamat datang, {user.full_name}
-          </h2>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Role aktif: <strong className="text-slate-800">{user.role}</strong> di sistem operasional laundry.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/60">
-          {isLoading ? (
-            <Loader2 className="w-4 h-4 text-teal-600 animate-spin" />
-          ) : (
-            <Clock className="w-4 h-4 text-slate-400" />
-          )}
-          <span>Zona Waktu: Asia/Jakarta (WIB)</span>
-        </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div><p className="text-sm font-semibold text-teal-700">RINGKASAN OPERASIONAL</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Selamat datang, {user.full_name}</h1><p className="mt-1 text-sm text-slate-600">Pantau pekerjaan laundry Anda hari ini.</p></div>
+        {['OWNER', 'CASHIER'].includes(user.role) && <button onClick={() => onNavigate('orders')} className="min-h-[44px] rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">Lihat pesanan</button>}
       </div>
-
+      {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Ringkasan belum dapat dimuat. <button className="font-semibold underline" onClick={() => { setLoadError(false); setIsLoading(true); setRetry((value) => value + 1); }}>Coba lagi</button></div>}
+      {isLoading && <p role="status" className="text-sm text-slate-600">Memuat ringkasan...</p>}
+      {!isLoading && summary && <>
       {/* Overdue Alert Banner if Any */}
       {overdueOrders.length > 0 && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 shadow-xs flex items-start gap-3">
@@ -200,6 +184,7 @@ const DashboardView: React.FC = () => {
           </div>
         </div>
       </div>
+      </>}
     </div>
   );
 };
@@ -231,7 +216,7 @@ const AppContent: React.FC = () => {
 
   return (
     <AppShell activeTab={activeTab} onTabChange={setActiveTab}>
-      {activeTab === 'dashboard' && <DashboardView />}
+      {activeTab === 'dashboard' && <DashboardView onNavigate={setActiveTab} />}
       {activeTab === 'orders' && <OrdersPage />}
       {activeTab === 'services' && <ServicesPage />}
       {activeTab === 'customers' && <CustomersPage />}
