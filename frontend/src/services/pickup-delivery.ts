@@ -7,9 +7,20 @@ import type {
   PickupConvertToOrderPayload,
   PickupRejectPayload,
   PickupRequest,
+  PublicPickupRequestCreate,
 } from '../types/pickup-delivery';
 
 export const pickupDeliveryApi = {
+  createPublicPickupRequest: async (
+    payload: PublicPickupRequestCreate,
+  ): Promise<PickupRequest> => {
+    const res = await apiClient<ApiResponse<PickupRequest>>('/pickup-delivery/requests/public', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
   // Pickup Requests
   listPickupRequests: async (status?: string): Promise<PickupRequest[]> => {
     const qs = status ? `?status=${encodeURIComponent(status)}` : '';
