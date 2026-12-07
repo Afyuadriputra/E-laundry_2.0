@@ -10,6 +10,17 @@ ignore = ["B008", "E501"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 pythonpath = [".", "..", "backend"]
+markers = [
+    "unit: Pure unit tests without external DB or network",
+    "integration: Integration tests against real PostgreSQL test database",
+    "feature: Black-box API feature tests",
+    "e2e: Backend end-to-end journey tests over HTTP + PostgreSQL",
+    "postgres: Tests requiring live PostgreSQL test database",
+    "concurrency: Multi-connection concurrency and locking tests",
+    "security: Authentication, CSRF, RBAC, and isolation tests",
+    "contract: OpenAPI schema contract tests",
+    "smoke: Fast smoke & infrastructure verification tests",
+]
 
 [tool.mypy]
 python_version = "3.12"
