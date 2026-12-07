@@ -33,7 +33,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    mainRef.current?.scrollTo(0, 0);
+    mainRef.current?.scrollTo?.(0, 0);
   }, [activeTab]);
 
   useEffect(() => {
