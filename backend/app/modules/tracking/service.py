@@ -119,9 +119,9 @@ class TrackingService:
             .first()
         )
         if existing:
-            # Token exists, but raw token is never stored in DB
-            # We generate a renewed token if raw token is needed
-            return TrackingService.create_order_tracking_token(db, order_id, created_by)
+            # Revoke previous active token on rotation to prevent unbounded token proliferation
+            existing.revoked_at = now
+            db.flush()
         return TrackingService.create_order_tracking_token(db, order_id, created_by)
 
     @staticmethod
