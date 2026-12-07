@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient, ApiError, type ApiResponse } from '../../lib/api-client';
 import type { BusinessProfile } from '../../types/auth';
+import type { BusinessSettings } from '../../types/settings';
 import {
   AlertCircle,
   Building2,
@@ -12,15 +13,6 @@ import {
   Save,
   Truck,
 } from 'lucide-react';
-
-interface BusinessSettingsData {
-  pickup_enabled: boolean;
-  delivery_enabled: boolean;
-  default_delivery_fee: number;
-  default_completion_hours: number;
-  weight_precision: number;
-  weight_rounding_mode: string;
-}
 
 export const SettingsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -36,6 +28,8 @@ export const SettingsPage: React.FC = () => {
   const [completionHours, setCompletionHours] = useState(48);
   const [pickupEnabled, setPickupEnabled] = useState(true);
   const [deliveryEnabled, setDeliveryEnabled] = useState(true);
+  const [weightPrecision, setWeightPrecision] = useState(1);
+  const [weightRoundingMode, setWeightRoundingMode] = useState('HALF_UP');
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -43,7 +37,7 @@ export const SettingsPage: React.FC = () => {
     try {
       const [profileRes, settingsRes] = await Promise.all([
         apiClient<ApiResponse<BusinessProfile>>('/business'),
-        apiClient<ApiResponse<BusinessSettingsData>>('/settings'),
+        apiClient<ApiResponse<BusinessSettings>>('/settings'),
       ]);
 
       setName(profileRes.data.name);
@@ -54,6 +48,8 @@ export const SettingsPage: React.FC = () => {
       setCompletionHours(settingsRes.data.default_completion_hours);
       setPickupEnabled(settingsRes.data.pickup_enabled);
       setDeliveryEnabled(settingsRes.data.delivery_enabled);
+      setWeightPrecision(settingsRes.data.weight_precision ?? 1);
+      setWeightRoundingMode(settingsRes.data.weight_rounding_mode || 'HALF_UP');
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
@@ -71,7 +67,7 @@ export const SettingsPage: React.FC = () => {
       try {
         const [profileRes, settingsRes] = await Promise.all([
           apiClient<ApiResponse<BusinessProfile>>('/business'),
-          apiClient<ApiResponse<BusinessSettingsData>>('/settings'),
+          apiClient<ApiResponse<BusinessSettings>>('/settings'),
         ]);
 
         if (!ignore) {
@@ -83,6 +79,8 @@ export const SettingsPage: React.FC = () => {
           setCompletionHours(settingsRes.data.default_completion_hours);
           setPickupEnabled(settingsRes.data.pickup_enabled);
           setDeliveryEnabled(settingsRes.data.delivery_enabled);
+          setWeightPrecision(settingsRes.data.weight_precision ?? 1);
+          setWeightRoundingMode(settingsRes.data.weight_rounding_mode || 'HALF_UP');
         }
       } catch (err) {
         if (!ignore) {
@@ -120,13 +118,15 @@ export const SettingsPage: React.FC = () => {
             address: address.trim(),
           }),
         }),
-        apiClient<ApiResponse<BusinessSettingsData>>('/settings', {
+        apiClient<ApiResponse<BusinessSettings>>('/settings', {
           method: 'PATCH',
           body: JSON.stringify({
             default_delivery_fee: Number(deliveryFee),
             default_completion_hours: Number(completionHours),
             pickup_enabled: pickupEnabled,
             delivery_enabled: deliveryEnabled,
+            weight_precision: Number(weightPrecision),
+            weight_rounding_mode: weightRoundingMode,
           }),
         }),
       ]);
@@ -295,14 +295,53 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Invariant Rules Display */}
-        <div className="bg-slate-50 rounded-2xl border border-slate-200 p-5 space-y-2">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
-            <Scale className="w-4 h-4 text-slate-500" />
-            <span>Kebijakan Presisi Timbangan (DEC-01 & DEC-02)</span>
+        {/* Weight Precision & Rounding Card */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 text-slate-900 font-semibold text-base">
+            <Scale className="w-5 h-5 text-teal-700" />
+            <span>Kebijakan Presisi Timbangan</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="weight_precision"
+                className="block text-xs font-semibold uppercase text-slate-700 mb-1.5"
+              >
+                Presisi Desimal Berat (0-3)
+              </label>
+              <select
+                id="weight_precision"
+                value={weightPrecision}
+                onChange={(e) => setWeightPrecision(Number(e.target.value))}
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-700 focus:outline-none"
+              >
+                <option value={0}>0 desimal (1 kg)</option>
+                <option value={1}>1 desimal (0.1 kg)</option>
+                <option value={2}>2 desimal (0.01 kg)</option>
+                <option value={3}>3 desimal (0.001 kg)</option>
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="weight_rounding_mode"
+                className="block text-xs font-semibold uppercase text-slate-700 mb-1.5"
+              >
+                Mode Pembulatan
+              </label>
+              <select
+                id="weight_rounding_mode"
+                value={weightRoundingMode}
+                onChange={(e) => setWeightRoundingMode(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-700 focus:outline-none"
+              >
+                <option value="HALF_UP">HALF_UP (Standar)</option>
+                <option value="CEILING">CEILING (Ke Atas)</option>
+                <option value="DOWN">DOWN (Ke Bawah)</option>
+              </select>
+            </div>
           </div>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Sistem menggunakan pembulatan kelipatan 0.1 kg dengan mode HALF_UP dan batas minimal kiloan 3.0 kg sesuai spesifikasi resmi.
+            Berlaku untuk pesanan baru. Pesanan lama tetap menggunakan snapshot harga & perhitungan saat dibuat.
           </p>
         </div>
 
