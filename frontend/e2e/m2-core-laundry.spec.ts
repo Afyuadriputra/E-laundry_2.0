@@ -279,7 +279,7 @@ test.describe('Milestone 2: Core Laundry Operations E2E', () => {
 
     // Verify authenticated AppShell renders
     await expect(page.getByRole('heading', { name: 'Selamat datang, Budi Kasir' })).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Role aktif: CASHIER')).toBeVisible();
+    await expect(page.locator('aside').getByText('Kasir', { exact: true })).toBeVisible();
 
     // 2. Navigate to Pelanggan (Customers)
     await page.locator('button:has-text("Pelanggan")').first().click();
