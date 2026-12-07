@@ -1,10 +1,12 @@
 import uuid
 from datetime import UTC, date, datetime, time
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
+from app.modules.businesses.models import Business
 from app.modules.expenses.models import Expense
 from app.modules.orders.models import Order
 from app.modules.payments.models import Payment, PaymentVoid
@@ -17,6 +19,59 @@ from app.modules.reports.schemas import (
     OverdueOrderRead,
 )
 
+ACTIVE_OPERATIONAL_STATUSES: tuple[str, ...] = (
+    "RECEIVED",
+    "QUEUED",
+    "WASHING",
+    "DRYING",
+    "IRONING",
+    "QC_PACKING",
+)
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def business_today(tz_name: str = "Asia/Jakarta") -> date:
+    return datetime.now(ZoneInfo(tz_name)).date()
+
+
+def business_date_range_to_utc(
+    start_date: date,
+    end_date: date,
+    tz_name: str = "Asia/Jakarta",
+) -> tuple[datetime, datetime]:
+    tz = ZoneInfo(tz_name)
+    start_utc = datetime.combine(start_date, time.min, tzinfo=tz).astimezone(UTC)
+    end_utc = datetime.combine(end_date, time.max, tzinfo=tz).astimezone(UTC)
+    return start_utc, end_utc
+
+
+def compute_financial_snapshot(
+    *,
+    order_totals_non_cancelled: list[tuple[int, int]],
+    cash_received_period: int,
+    expenses_period: int,
+) -> dict[str, int]:
+    """Pure helper: derive gross order value, cash, expenses, net cash, and receivables.
+
+    `order_totals_non_cancelled` is a list of `(total_amount, valid_verified_paid_amount)`.
+    """
+    gross_order_value = sum(total for total, _ in order_totals_non_cancelled)
+    outstanding_receivables = sum(
+        max(0, total - paid) for total, paid in order_totals_non_cancelled
+    )
+    return {
+        "order_value_period": gross_order_value,
+        "cash_received_period": cash_received_period,
+        "expenses_period": expenses_period,
+        "simple_cash_difference": cash_received_period - expenses_period,
+        "outstanding_receivables": outstanding_receivables,
+    }
+
 
 class ReportsService:
     @staticmethod
@@ -27,14 +82,16 @@ class ReportsService:
         start_date: date | None = None,
         end_date: date | None = None,
     ) -> DashboardSummaryRead:
-        today = date.today()
+        biz_tz = (
+            db.query(Business.timezone).filter(Business.id == business_id).scalar()
+            or "Asia/Jakarta"
+        )
+        today = business_today(biz_tz)
         start = start_date or today
         end = end_date or today
 
-        start_dt = datetime.combine(start, time.min).replace(tzinfo=UTC)
-        end_dt = datetime.combine(end, time.max).replace(tzinfo=UTC)
-        today_start_dt = datetime.combine(today, time.min).replace(tzinfo=UTC)
-        today_end_dt = datetime.combine(today, time.max).replace(tzinfo=UTC)
+        start_dt, end_dt = business_date_range_to_utc(start, end, biz_tz)
+        today_start_dt, today_end_dt = business_date_range_to_utc(today, today, biz_tz)
         now = datetime.now(UTC)
 
         # 1. Operational counts
@@ -54,14 +111,7 @@ class ReportsService:
             db.query(func.count(Order.id))
             .filter(
                 Order.business_id == business_id,
-                Order.operational_status.in_([
-                    "RECEIVED",
-                    "QUEUED",
-                    "WASHING",
-                    "DRYING",
-                    "IRONING",
-                    "PACKING",
-                ]),
+                Order.operational_status.in_(ACTIVE_OPERATIONAL_STATUSES),
             )
             .scalar()
             or 0
@@ -82,8 +132,8 @@ class ReportsService:
             .filter(
                 Order.business_id == business_id,
                 Order.operational_status == "COMPLETED",
-                Order.updated_at >= today_start_dt,
-                Order.updated_at <= today_end_dt,
+                func.coalesce(Order.completed_at, Order.updated_at) >= today_start_dt,
+                func.coalesce(Order.completed_at, Order.updated_at) <= today_end_dt,
             )
             .scalar()
             or 0
@@ -125,15 +175,16 @@ class ReportsService:
                 or 0
             )
 
-            # Cash received in period (strictly valid payments, excluding voided)
+            # Cash received in period (strictly verified valid payments, excluding voided)
             cash_rec = (
                 db.query(func.coalesce(func.sum(Payment.amount), 0))
                 .join(Order, Payment.order_id == Order.id)
                 .outerjoin(PaymentVoid, Payment.id == PaymentVoid.payment_id)
                 .filter(
                     Order.business_id == business_id,
-                    Payment.created_at >= start_dt,
-                    Payment.created_at <= end_dt,
+                    Payment.verification_status == "VERIFIED",
+                    Payment.payment_time >= start_dt,
+                    Payment.payment_time <= end_dt,
                     PaymentVoid.id.is_(None),
                 )
                 .scalar()
@@ -152,9 +203,11 @@ class ReportsService:
                 or 0
             )
 
-            # Calculate outstanding across all non-cancelled orders
+            # Calculate outstanding across all non-cancelled orders (eager-load payments to prevent N+1)
             all_active_orders = (
                 db.query(Order)
+                .options(joinedload(Order.payments).joinedload(Payment.void_record))
+                .execution_options(populate_existing=True)
                 .filter(
                     Order.business_id == business_id,
                     Order.operational_status != "CANCELLED",
@@ -164,7 +217,9 @@ class ReportsService:
             total_outstanding = 0
             for ord in all_active_orders:
                 valid_payments = sum(
-                    p.amount for p in ord.payments if not p.is_voided
+                    p.amount
+                    for p in ord.payments
+                    if p.verification_status == "VERIFIED" and not p.is_voided
                 )
                 rem = max(0, ord.total_amount - valid_payments)
                 total_outstanding += rem
@@ -196,9 +251,11 @@ class ReportsService:
 
         res: list[OverdueOrderRead] = []
         for o in orders:
-            valid_paid = sum(p.amount for p in o.payments if not p.is_voided)
+            valid_paid = sum(
+                p.amount for p in o.payments if p.verification_status == "VERIFIED" and not p.is_voided
+            )
             rem = max(0, o.total_amount - valid_paid)
-            hrs_overdue = (now - o.estimated_completion_at).total_seconds() / 3600.0
+            hrs_overdue = (now - _ensure_utc(o.estimated_completion_at)).total_seconds() / 3600.0
 
             res.append(
                 OverdueOrderRead(
@@ -306,12 +363,15 @@ class ReportsService:
         start_date: date | None = None,
         end_date: date | None = None,
     ) -> FinancialReportSummaryRead:
-        today = date.today()
+        biz_tz = (
+            db.query(Business.timezone).filter(Business.id == business_id).scalar()
+            or "Asia/Jakarta"
+        )
+        today = business_today(biz_tz)
         start = start_date or today
         end = end_date or today
 
-        start_dt = datetime.combine(start, time.min).replace(tzinfo=UTC)
-        end_dt = datetime.combine(end, time.max).replace(tzinfo=UTC)
+        start_dt, end_dt = business_date_range_to_utc(start, end, biz_tz)
 
         # 1. Valid Payments grouped by method
         payments = (
@@ -320,8 +380,9 @@ class ReportsService:
             .outerjoin(PaymentVoid, Payment.id == PaymentVoid.payment_id)
             .filter(
                 Order.business_id == business_id,
-                Payment.created_at >= start_dt,
-                Payment.created_at <= end_dt,
+                Payment.verification_status == "VERIFIED",
+                Payment.payment_time >= start_dt,
+                Payment.payment_time <= end_dt,
                 PaymentVoid.id.is_(None),
             )
             .all()
@@ -355,6 +416,8 @@ class ReportsService:
         # 3. Outstanding receivables on all active orders
         all_active_orders = (
             db.query(Order)
+            .options(joinedload(Order.payments).joinedload(Payment.void_record))
+            .execution_options(populate_existing=True)
             .filter(
                 Order.business_id == business_id,
                 Order.operational_status != "CANCELLED",
@@ -363,7 +426,11 @@ class ReportsService:
         )
         total_outstanding = 0
         for ord in all_active_orders:
-            valid_paid = sum(p.amount for p in ord.payments if not p.is_voided)
+            valid_paid = sum(
+                p.amount
+                for p in ord.payments
+                if p.verification_status == "VERIFIED" and not p.is_voided
+            )
             rem = max(0, ord.total_amount - valid_paid)
             total_outstanding += rem
 
