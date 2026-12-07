@@ -5,15 +5,14 @@ graceful handling of connection exceptions, and non-blocking recovery.
 """
 
 import uuid
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
-from app.modules.businesses.models import Business, BusinessSettings
-from app.modules.customers.models import Customer
+from app.modules.businesses.models import Business
 from app.modules.orders.models import Order
 from app.modules.users.models import User, UserRole
 
