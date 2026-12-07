@@ -19,22 +19,15 @@ from app.modules.businesses.models import Business, BusinessSettings
 from app.modules.customers.models import Customer
 from app.modules.orders.domain.pricing import PricingEngine
 from app.modules.orders.domain.state_machine import OperationalStatus
-from app.modules.orders.models import Order, OrderHandoff, OrderItem, OrderStatusHistory
-from app.modules.payments.domain.balance import PaymentStatus, calculate_payment_balance
-from app.modules.payments.models import Payment, PaymentVoid
+from app.modules.orders.models import Order
 from app.modules.pickup_delivery.models import (
-    DeliveryStatusHistory,
     DeliveryTask,
-    DeliveryTaskStatus,
-    DeliveryTaskType,
     PickupRequest,
     PickupStatus,
 )
 from app.modules.services.models import Service
-from app.modules.tracking.models import TrackingToken
 from app.modules.tracking.service import TrackingService
 from app.modules.users.models import User, UserRole
-
 
 # ---------------------------------------------------------------------------
 # Fixtures & Helpers
@@ -447,10 +440,11 @@ def test_at_13_cross_tenant_and_idor_order_isolation(client: TestClient, db_sess
         intake_method="DROP_OFF",
         return_method="SELF_PICKUP",
         total_amount=50000,
+        estimated_completion_at=datetime.now(UTC) + timedelta(days=2),
         version=1,
     )
     db_session.add(foreign_order)
-    db_session.commit()
+    db_session.flush()
 
     headers = _login(client, prd_env["cashier"].username, prd_env["password"])
     res = client.get(f"/api/v1/orders/{foreign_order.id}", headers=headers)
@@ -799,7 +793,7 @@ def test_at_25_optimistic_locking_stale_update_rejected(client: TestClient, prd_
         headers=headers,
     )
     assert res_w2.status_code == 409
-    assert res_w2.json()["error"]["code"] == "CONFLICT"
+    assert res_w2.json()["error"]["code"] == "VERSION_CONFLICT"
 
 
 def test_at_26_idempotency_key_prevents_duplicate_mutation(client: TestClient, prd_env):
@@ -895,11 +889,12 @@ def test_at_28_reschedule_failed_delivery_task(client: TestClient, db_session: S
     assert res_fail.status_code == 200
     assert res_fail.json()["data"]["status"] == "FAILED"
 
-    # Reschedule back to ASSIGNED with notes
+    # Reschedule back to ASSIGNED with notes (re-authenticate cashier session)
+    cashier_headers = _login(client, prd_env["cashier"].username, prd_env["password"])
     res_reschedule = client.post(
         f"/api/v1/pickup-delivery/tasks/{task_id}/status",
         json={"to_status": "ASSIGNED", "notes": "Jadwal ulang besok pagi"},
-        headers=headers,
+        headers=cashier_headers,
     )
     assert res_reschedule.status_code == 200
     assert res_reschedule.json()["data"]["status"] == "ASSIGNED"
