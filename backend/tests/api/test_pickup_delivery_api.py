@@ -221,7 +221,13 @@ def test_pickup_delivery_full_lifecycle(client: TestClient, db_session: Session)
     assert dt_res.status_code == 201
     dt_id = dt_res.json()["data"]["id"]
 
-    # Move order to READY
+    # Record full payment & move order to READY before courier delivery completion (BSD §33.3)
+    pay_res = client.post(
+        f"/api/v1/orders/{order_id}/payments",
+        json={"amount": order_db.total_amount, "method": "CASH", "reference_note": "Lunas sebelum antar"},
+        headers=auth_headers,
+    )
+    assert pay_res.status_code == 200
     order_db.operational_status = "READY"
     db_session.commit()
 
