@@ -105,6 +105,16 @@ export interface DeliveryTaskCreate {
   destination_phone?: string;
 }
 
+export interface PublicPickupRequestCreate {
+  requester_name: string;
+  phone_e164: string;
+  pickup_address: string;
+  requested_date: string;
+  requested_time_start: string;
+  requested_time_end: string;
+  notes?: string;
+}
+
 export interface DeliveryTaskStatusUpdate {
   to_status: DeliveryTaskStatus;
   failure_reason?: string;
