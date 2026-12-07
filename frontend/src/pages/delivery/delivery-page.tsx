@@ -125,8 +125,8 @@ export const DeliveryPage: React.FC = () => {
         setAllTasks(taskList);
         setCouriers(userList.data.filter((u) => u.role === 'COURIER' && u.is_active));
         setServices(serviceList.data.filter((s) => s.is_active));
-        if (serviceList.data.length > 0 && !convertServiceId) {
-          setConvertServiceId(serviceList.data[0].id);
+        if (serviceList.data.length > 0) {
+          setConvertServiceId((prev) => prev || serviceList.data[0].id);
         }
       }
     } catch (err) {
@@ -138,7 +138,7 @@ export const DeliveryPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [isCourier, convertServiceId]);
+  }, [isCourier]);
 
   useEffect(() => {
     let ignore = false;
@@ -159,8 +159,8 @@ export const DeliveryPage: React.FC = () => {
             setAllTasks(taskList);
             setCouriers(userList.data.filter((u) => u.role === 'COURIER' && u.is_active));
             setServices(serviceList.data.filter((s) => s.is_active));
-            if (serviceList.data.length > 0 && !convertServiceId) {
-              setConvertServiceId(serviceList.data[0].id);
+            if (serviceList.data.length > 0) {
+              setConvertServiceId((prev) => prev || serviceList.data[0].id);
             }
           }
         }
@@ -182,7 +182,7 @@ export const DeliveryPage: React.FC = () => {
     return () => {
       ignore = true;
     };
-  }, [isCourier, convertServiceId]);
+  }, [isCourier]);
 
   // Status Badge formatting
   const renderPickupBadge = (status: PickupStatus) => {
@@ -831,6 +831,7 @@ export const DeliveryPage: React.FC = () => {
                         <th className="px-4 py-3">Kurir</th>
                         <th className="px-4 py-3">Status</th>
                         <th className="px-4 py-3">Dibuat Pada</th>
+                        <th className="px-4 py-3 text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -863,12 +864,30 @@ export const DeliveryPage: React.FC = () => {
                                 timeStyle: 'short',
                               })}
                             </td>
+                            <td className="px-4 py-3 text-right">
+                              {task.status === 'FAILED' ? (
+                                <button
+                                  type="button"
+                                  disabled={isSubmitting}
+                                  onClick={() =>
+                                    handleUpdateTaskStatus(task.id, 'ASSIGNED', {
+                                      notes: 'Dijadwalkan ulang oleh admin/kasir',
+                                    })
+                                  }
+                                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 min-h-[36px]"
+                                >
+                                  Jadwalkan Ulang
+                                </button>
+                              ) : (
+                                <span className="text-slate-400">-</span>
+                              )}
+                            </td>
                           </tr>
                         ))}
 
                       {allTasks.length === 0 && !isLoading && (
                         <tr>
-                          <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                          <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
                             Belum ada tugas pengantaran atau penjemputan.
                           </td>
                         </tr>
