@@ -36,6 +36,22 @@ const STAGE_ORDER: Record<string, number> = {
   COMPLETED: 7,
 };
 
+const PICKUP_STAGES = [
+  { key: 'REQUESTED', label: 'Menunggu Konfirmasi' },
+  { key: 'CONFIRMED', label: 'Terkonfirmasi' },
+  { key: 'ASSIGNED', label: 'Kurir Ditugaskan' },
+  { key: 'PICKED_UP', label: 'Sudah Dijemput' },
+  { key: 'CONVERTED', label: 'Pesanan Dibuat' },
+];
+
+const PICKUP_STAGE_ORDER: Record<string, number> = {
+  REQUESTED: 0,
+  CONFIRMED: 1,
+  ASSIGNED: 2,
+  PICKED_UP: 3,
+  CONVERTED: 4,
+};
+
 interface PublicTrackingPageProps {
   token: string;
 }
@@ -103,8 +119,10 @@ export const PublicTrackingPage: React.FC<PublicTrackingPageProps> = ({ token })
     );
   }
 
-  const isCancelled = data.current_status === 'CANCELLED';
-  const currentStageIndex = STAGE_ORDER[data.current_status] ?? -1;
+  const isPickupRequest = data.tracking_type === 'PICKUP_REQUEST';
+  const isCancelled = data.current_status === 'CANCELLED' || data.current_status === 'REJECTED';
+  const stages = isPickupRequest ? PICKUP_STAGES : STEPPER_STAGES;
+  const currentStageIndex = (isPickupRequest ? PICKUP_STAGE_ORDER : STAGE_ORDER)[data.current_status] ?? -1;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
@@ -210,7 +228,7 @@ export const PublicTrackingPage: React.FC<PublicTrackingPageProps> = ({ token })
             </div>
           ) : (
             <div className="space-y-3">
-              {STEPPER_STAGES.map((stg, idx) => {
+              {stages.map((stg, idx) => {
                 const isPassed = currentStageIndex > idx;
                 const isCurrent = currentStageIndex === idx;
 
@@ -274,69 +292,74 @@ export const PublicTrackingPage: React.FC<PublicTrackingPageProps> = ({ token })
           </div>
         </div>
 
-        {/* Items Summary Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
-            Rincian Cucian
-          </h3>
-          <div className="divide-y divide-slate-100">
-            {data.service_summary.map((item, i) => (
-              <div key={i} className="py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <div className="font-semibold text-slate-800">{item.service_name}</div>
-                  <div className="text-[11px] text-slate-400">
-                    {item.quantity} {item.unit} × Rp {item.unit_price.toLocaleString('id-ID')}
+        {/* Items & Payment Summary Cards (Order only or when items exist) */}
+        {(!isPickupRequest || data.service_summary.length > 0) && (
+          <>
+            {/* Items Summary Card */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
+                Rincian Cucian
+              </h3>
+              <div className="divide-y divide-slate-100">
+                {data.service_summary.map((item, i) => (
+                  <div key={i} className="py-2.5 flex items-center justify-between text-xs">
+                    <div>
+                      <div className="font-semibold text-slate-800">{item.service_name}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {item.quantity} {item.unit} × Rp {item.unit_price.toLocaleString('id-ID')}
+                      </div>
+                    </div>
+                    <div className="font-bold text-slate-900">
+                      Rp {item.line_total.toLocaleString('id-ID')}
+                    </div>
                   </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Payment Summary Card */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-teal-700" />
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    Status Pembayaran
+                  </h3>
                 </div>
-                <div className="font-bold text-slate-900">
-                  Rp {item.line_total.toLocaleString('id-ID')}
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    data.financial_summary.payment_status === 'PAID'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                  }`}
+                >
+                  {data.financial_summary.payment_status === 'PAID' ? 'LUNAS' : 'BELUM LUNAS'}
+                </span>
+              </div>
+
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between text-slate-600">
+                  <span>Total Tagihan:</span>
+                  <span className="font-semibold text-slate-900">
+                    Rp {data.financial_summary.total_amount.toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-slate-600">
+                  <span>Sudah Dibayar:</span>
+                  <span className="font-semibold text-emerald-700">
+                    Rp {data.financial_summary.paid_amount.toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                  <span className="font-bold text-slate-900">Sisa Tagihan:</span>
+                  <span className="text-base font-black text-rose-700 font-mono">
+                    Rp {data.financial_summary.remaining_amount.toLocaleString('id-ID')}
+                  </span>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Payment Summary Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-teal-700" />
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                Status Pembayaran
-              </h3>
             </div>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                data.financial_summary.payment_status === 'PAID'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-amber-50 text-amber-700 border border-amber-200'
-              }`}
-            >
-              {data.financial_summary.payment_status === 'PAID' ? 'LUNAS' : 'BELUM LUNAS'}
-            </span>
-          </div>
-
-          <div className="space-y-1.5 text-xs">
-            <div className="flex items-center justify-between text-slate-600">
-              <span>Total Tagihan:</span>
-              <span className="font-semibold text-slate-900">
-                Rp {data.financial_summary.total_amount.toLocaleString('id-ID')}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-slate-600">
-              <span>Sudah Dibayar:</span>
-              <span className="font-semibold text-emerald-700">
-                Rp {data.financial_summary.paid_amount.toLocaleString('id-ID')}
-              </span>
-            </div>
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span className="font-bold text-slate-900">Sisa Tagihan:</span>
-              <span className="text-base font-black text-rose-700 font-mono">
-                Rp {data.financial_summary.remaining_amount.toLocaleString('id-ID')}
-              </span>
-            </div>
-          </div>
-        </div>
+          </>
+        )}
 
         {/* Outlet Contact Card */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs text-xs space-y-2">
