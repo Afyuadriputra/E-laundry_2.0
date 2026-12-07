@@ -266,7 +266,7 @@ test.describe('Milestone 5: Pickup & Delivery Logistics E2E', () => {
 
     // Verify success banner, switch to 'Selesai' tab, and verify completed card
     await expect(page.locator('text=Status tugas berhasil diubah ke: COMPLETED')).toBeVisible();
-    await page.locator('button:has-text("Selesai")').click();
+    await page.getByRole('button', { name: /^Selesai \(/ }).click();
     await expect(page.locator('text=Tugas Selesai')).toBeVisible();
   });
 });
