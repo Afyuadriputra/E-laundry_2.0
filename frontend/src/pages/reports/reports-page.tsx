@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/use-auth';
 import { reportsApi } from '../../services/reports';
+import { getJakartaDateString } from '../../lib/utils';
 import type {
   FinancialReportSummary,
   OrdersReportSummary,
@@ -47,18 +48,15 @@ export const ReportsPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Compute date strings from preset
+  // Compute date strings from preset in Asia/Jakarta (WIB)
   const getDateBounds = useCallback(() => {
-    const today = new Date();
-    const endStr = today.toISOString().split('T')[0];
-    const start = new Date();
-
+    const endStr = getJakartaDateString(0);
+    let startStr = endStr;
     if (dateRange === '7days') {
-      start.setDate(today.getDate() - 7);
+      startStr = getJakartaDateString(-7);
     } else if (dateRange === '30days') {
-      start.setDate(today.getDate() - 30);
+      startStr = getJakartaDateString(-30);
     }
-    const startStr = start.toISOString().split('T')[0];
     return { startStr, endStr };
   }, [dateRange]);
 
