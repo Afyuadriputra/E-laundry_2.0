@@ -6,7 +6,6 @@ payment prerequisite enforcement, physical handoff recording, and status history
 """
 
 import uuid
-from decimal import Decimal
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
