@@ -31,11 +31,11 @@ test.describe.serial('True Browser-to-Database Real E2E Suite (Zero Mocks)', () 
 
     await usernameInput.fill('kasir_budi');
     await page.locator('input[autocomplete="current-password"]').fill('Kasir123!');
-    await page.getByRole('button', { name: 'Masuk Sekarang' }).click();
+    await page.getByRole('button', { name: 'Masuk' }).click();
 
     // Confirm session established
     await expect(page.getByText('Selamat datang, Budi Prasetyo')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Sesi Terotentikasi')).toBeVisible();
+    await expect(page.locator('aside').getByText('Kasir', { exact: true })).toBeVisible();
 
     // -------------------------------------------------------------
     // 2. Customer Directory CRUD
@@ -219,11 +219,11 @@ test.describe.serial('True Browser-to-Database Real E2E Suite (Zero Mocks)', () 
 
     await usernameInput.fill('kurir_agus');
     await page.locator('input[autocomplete="current-password"]').fill('Kurir123!');
-    await page.getByRole('button', { name: 'Masuk Sekarang' }).click();
+    await page.getByRole('button', { name: 'Masuk' }).click();
 
     // Confirm Courier Dashboard
     await expect(page.getByText('Selamat datang, Agus Santoso')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Role aktif: COURIER')).toBeVisible();
+    await expect(page.locator('aside').getByText('Kurir', { exact: true })).toBeVisible();
 
     // Confirm RBAC restrictions (no access to Users or Settings)
     await expect(page.getByRole('button', { name: 'Pegawai' })).toHaveCount(0);
@@ -246,7 +246,7 @@ test.describe.serial('True Browser-to-Database Real E2E Suite (Zero Mocks)', () 
 
     await usernameInput.fill('owner');
     await page.locator('input[autocomplete="current-password"]').fill('Owner123!');
-    await page.getByRole('button', { name: 'Masuk Sekarang' }).click();
+    await page.getByRole('button', { name: 'Masuk' }).click();
 
     // Confirm Owner Dashboard & Metrics
     await expect(page.getByText('Selamat datang, Budi Setiawan')).toBeVisible({ timeout: 10000 });
