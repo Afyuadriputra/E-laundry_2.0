@@ -127,11 +127,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
           </button>
         </form>
 
-        {/* Security Notice */}
-        <div className="mt-8 pt-6 border-t border-slate-100 text-center">
+        {/* Security Notice & Public Pickup Link */}
+        <div className="mt-8 pt-6 border-t border-slate-100 text-center space-y-2">
           <p className="text-xs text-slate-400">
             Gunakan akun yang diberikan pengelola laundry.
           </p>
+          <a
+            href="/pickup"
+            className="inline-flex items-center justify-center min-h-[44px] px-3 text-xs font-semibold text-teal-700 hover:text-teal-800 underline underline-offset-4"
+          >
+            Pelanggan? Ajukan Penjemputan Cucian Tanpa Login
+          </a>
         </div>
       </div>
     </div>
