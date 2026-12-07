@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { CreditCard, Banknote, QrCode, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { paymentsApi } from '../../services/payments';
+import { createIdempotencyKey, normalizeApiErrorMessage } from '../../lib/utils';
 import type { PaymentMethod, Payment } from '../../types/payments';
 
 interface PaymentModalProps {
@@ -24,6 +25,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [referenceNote, setReferenceNote] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string>(createIdempotencyKey(`pay-${orderId}`));
+  const lastPayloadSigRef = useRef<string>('');
 
   const cashChange = method === 'CASH' ? Math.max(0, (cashTendered || 0) - (amount || 0)) : 0;
   const isOverpaid = amount > remainingAmount;
@@ -31,26 +34,33 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isOverpaid || isZero) return;
+    if (isOverpaid || isZero || isSubmitting) return;
 
     setIsSubmitting(true);
     setErrorMessage(null);
 
     try {
-      const idempotencyKey = `pay-${orderId}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+      const payload = {
+        amount,
+        method,
+        reference_note: referenceNote || undefined,
+      };
+      const payloadSig = JSON.stringify(payload);
+      if (lastPayloadSigRef.current && lastPayloadSigRef.current !== payloadSig) {
+        idempotencyKeyRef.current = createIdempotencyKey(`pay-${orderId}`);
+      }
+      lastPayloadSigRef.current = payloadSig;
+
       const result = await paymentsApi.recordPayment(
         orderId,
-        {
-          amount,
-          method,
-          reference_note: referenceNote || undefined,
-        },
-        idempotencyKey
+        payload,
+        idempotencyKeyRef.current,
       );
+      idempotencyKeyRef.current = createIdempotencyKey(`pay-${orderId}`);
+      lastPayloadSigRef.current = '';
       onSuccess(result);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal mencatat pembayaran.';
-      setErrorMessage(msg);
+      setErrorMessage(normalizeApiErrorMessage(err, 'Gagal mencatat pembayaran.'));
     } finally {
       setIsSubmitting(false);
     }
