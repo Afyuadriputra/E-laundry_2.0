@@ -1,0 +1,27 @@
+[
+  {
+    "role": "CASHIER",
+    "pegawai": 0,
+    "pengaturan": 0,
+    "pesanan": 1,
+    "antar": 1,
+    "financialText": 0
+  },
+  {
+    "role": "STAFF",
+    "pegawai": 0,
+    "pengaturan": 0,
+    "pesanan": 1,
+    "antar": 0,
+    "financialText": 0,
+    "buatOrder": 0
+  },
+  {
+    "role": "COURIER",
+    "pegawai": 0,
+    "pengaturan": 0,
+    "pesanan": 0,
+    "antar": 1,
+    "financialText": 0
+  }
+]
