@@ -1,13 +1,18 @@
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import NotFoundException, ValidationException
+from app.modules.audit.service import AuditService
+from app.modules.businesses.service import BusinessService
 from app.modules.customers.models import Customer
 from app.modules.customers.schemas import normalize_phone_e164
+from app.modules.orders.domain.state_machine import OrderStateMachine
 from app.modules.orders.models import Order, OrderHandoff, OrderItem, OrderStatusHistory
 from app.modules.orders.service import OrderService
+from app.modules.payments.domain.balance import PaymentStatus, calculate_payment_balance
 from app.modules.pickup_delivery.models import (
     DeliveryStatusHistory,
     DeliveryTask,
@@ -24,10 +29,11 @@ from app.modules.pickup_delivery.schemas import (
     PickupRejectPayload,
     PublicPickupRequestCreate,
 )
+from app.modules.pickup_delivery.state_machine import DeliveryTaskStateMachine
 from app.modules.services.models import Service
 from app.modules.tracking.models import TrackingToken
 from app.modules.tracking.service import TrackingService
-from app.modules.users.models import User
+from app.modules.users.models import User, UserRole
 
 
 class PickupDeliveryService:
@@ -38,6 +44,12 @@ class PickupDeliveryService:
         """
         today_str = datetime.now(UTC).strftime("%Y%m%d")
         prefix = f"PCK-{today_str}-"
+
+        if db.bind and db.bind.dialect.name == "postgresql":
+            db.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
+                {"lock_key": f"pck:{business_id}:{today_str}"},
+            )
 
         latest = (
             db.query(PickupRequest.request_number)
@@ -189,12 +201,13 @@ class PickupDeliveryService:
                 .filter(
                     User.id == payload.courier_user_id,
                     User.business_id == business_id,
+                    User.role == UserRole.COURIER.value,
                     User.is_active.is_(True),
                 )
                 .first()
             )
             if not courier:
-                raise ValidationException("Kurir yang dipilih tidak aktif atau tidak ditemukan.")
+                raise ValidationException("Kurir yang dipilih tidak aktif, bukan role kurir, atau tidak ditemukan.")
 
             pickup.status = PickupStatus.ASSIGNED.value
 
@@ -280,7 +293,17 @@ class PickupDeliveryService:
         Atomic conversion of a completed pickup into an official laundry Order (DEC-10).
         Ensures exactly 1 order per pickup request and enforces 'AT_LAUNDRY' or 'PICKED_UP'.
         """
-        pickup = cls.get_pickup_request(db, pickup_id, business_id)
+        pickup = (
+            db.query(PickupRequest)
+            .filter(
+                PickupRequest.id == pickup_id,
+                PickupRequest.business_id == business_id,
+            )
+            .with_for_update()
+            .first()
+        )
+        if not pickup:
+            raise NotFoundException("Permintaan penjemputan tidak ditemukan.")
 
         if pickup.status == PickupStatus.CONVERTED.value:
             raise ValidationException("Permintaan penjemputan ini sudah pernah dikonversi menjadi nota pesanan.")
@@ -319,18 +342,23 @@ class PickupDeliveryService:
         if not service or not service.is_active:
             raise ValidationException("Layanan laundry yang dipilih tidak ditemukan atau tidak aktif.")
 
-        # Pricing engine calculation
+        # Pricing engine calculation using BusinessSettings
         from app.modules.orders.domain.pricing import PricingEngine
+        biz_settings = BusinessService.get_settings(db, business_id)
         pricing_inputs = [(service.pricing_type, payload.quantity, service.unit_price)]
         price_result = PricingEngine.calculate_order(
             items=pricing_inputs,
             extra_charge_amount=payload.extra_charge_amount,
             delivery_fee_amount=payload.delivery_fee_amount,
+            weight_precision=biz_settings.weight_precision,
+            rounding_mode=biz_settings.weight_rounding_mode,
         )
 
         order_number = OrderService.generate_order_number(db, business_id)
         now = datetime.now(UTC)
-        est_completion = now + timedelta(hours=service.estimated_hours or 24)
+        est_completion = now + timedelta(
+            hours=service.estimated_hours or biz_settings.default_completion_hours or 48
+        )
 
         order = Order(
             business_id=business_id,
@@ -419,6 +447,22 @@ class PickupDeliveryService:
                 raise ValidationException("Tugas DELIVERY tidak boleh mencantumkan pickup_request_id.")
         else:
             raise ValidationException(f"Tipe tugas '{payload.task_type}' tidak valid.")
+
+        if payload.courier_user_id:
+            courier = (
+                db.query(User)
+                .filter(
+                    User.id == payload.courier_user_id,
+                    User.business_id == business_id,
+                    User.role == UserRole.COURIER.value,
+                    User.is_active.is_(True),
+                )
+                .first()
+            )
+            if not courier:
+                raise ValidationException(
+                    "Kurir yang dipilih tidak aktif, bukan role kurir, atau tidak ditemukan."
+                )
 
         task_status = (
             DeliveryTaskStatus.ASSIGNED.value
@@ -515,12 +559,12 @@ class PickupDeliveryService:
     ) -> DeliveryTask:
         task = cls.get_delivery_task(db, task_id, business_id)
 
-        # Invariants: Terminal states immutable
-        if task.status in (DeliveryTaskStatus.COMPLETED.value, DeliveryTaskStatus.CANCELLED.value):
-            raise ValidationException(f"Tugas yang sudah '{task.status}' tidak dapat diubah lagi.")
-
-        if payload.to_status == DeliveryTaskStatus.FAILED.value and not payload.failure_reason:
-            raise ValidationException("Status GAGAL memerlukan alasan kegagalan.")
+        # Validate state transition via DeliveryTaskStateMachine (BUG-M1-06)
+        DeliveryTaskStateMachine.validate_transition(
+            from_status=task.status,
+            to_status=payload.to_status,
+            failure_reason=payload.failure_reason,
+        )
 
         prev_status = task.status
         task.status = payload.to_status
@@ -546,9 +590,13 @@ class PickupDeliveryService:
                 if pickup:
                     pickup.status = PickupStatus.AT_LAUNDRY.value
 
-            # If task is DELIVERY and linked to order, coordinate with order_handoffs
+            # If task is DELIVERY and linked to order, coordinate with order_handoffs & OrderStateMachine
             if task.task_type == DeliveryTaskType.DELIVERY.value and task.order_id:
-                order = db.query(Order).filter(Order.id == task.order_id).first()
+                order = db.scalar(
+                    select(Order)
+                    .where(Order.id == task.order_id, Order.business_id == business_id)
+                    .with_for_update()
+                )
                 if order:
                     handoff = (
                         db.query(OrderHandoff)
@@ -562,16 +610,34 @@ class PickupDeliveryService:
                             handoff_method="COURIER_DELIVERY",
                             received_by_name=payload.received_by_name or task.recipient_name or "Pelanggan",
                             confirmed_by_user_id=user_id,
+                            confirmed_at=now,
                             notes=payload.notes,
                         )
                         db.add(handoff)
+                        db.flush()
                     else:
                         handoff.delivery_task_id = task.id
+                        handoff.confirmed_at = now
                         handoff.received_by_name = payload.received_by_name or handoff.received_by_name
 
-                    # Move order status to COMPLETED
+                    # Enforce unified OrderStateMachine + is_fully_paid + completed_at + AuditLog (BUG-M1-01)
                     if order.operational_status == "READY":
+                        balance = calculate_payment_balance(order.total_amount, order.payments)
+                        is_fully_paid = (
+                            balance.payment_status == PaymentStatus.PAID or order.total_amount == 0
+                        )
+                        requires_ironing = any(
+                            it.requires_ironing_snapshot for it in order.items
+                        )
+                        OrderStateMachine.validate_transition(
+                            from_status=order.operational_status,
+                            to_status="COMPLETED",
+                            requires_ironing=requires_ironing,
+                            has_handoff=True,
+                            is_fully_paid=is_fully_paid,
+                        )
                         order.operational_status = "COMPLETED"
+                        order.completed_at = now
                         order.version += 1
                         hist = OrderStatusHistory(
                             order_id=order.id,
@@ -581,6 +647,16 @@ class PickupDeliveryService:
                             reason="Pesanan selesai diantar oleh kurir ke pelanggan",
                         )
                         db.add(hist)
+                        AuditService.record(
+                            db=db,
+                            action="ORDER_COMPLETED",
+                            resource_type="order",
+                            actor_user_id=user_id,
+                            resource_id=order.id,
+                            before_data={"status": "READY"},
+                            after_data={"status": "COMPLETED"},
+                            reason="Pesanan selesai diantar oleh kurir ke pelanggan",
+                        )
 
         # Record History
         history = DeliveryStatusHistory(
