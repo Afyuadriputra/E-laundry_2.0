@@ -12,7 +12,7 @@ import time
 import tracemalloc
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -22,7 +22,6 @@ from app.modules.businesses.models import Business
 from app.modules.customers.models import Customer
 from app.modules.orders.domain.state_machine import OperationalStatus
 from app.modules.orders.models import Order
-from app.modules.services.models import Service
 from app.modules.tracking.service import TrackingService
 from app.modules.users.models import User, UserRole
 
@@ -146,7 +145,7 @@ def test_business_customer_search_and_order_listing_benchmark(client: TestClient
         intake_method="DROP_OFF",
         return_method="SELF_PICKUP",
         total_amount=35000,
-        estimated_completion_at=datetime.now(timezone.utc) + timedelta(days=2),
+        estimated_completion_at=datetime.now(UTC) + timedelta(days=2),
         version=1,
     )
     db_session.add_all([biz, user, cust, order])
@@ -219,7 +218,7 @@ def test_business_public_tracking_benchmark(client: TestClient, db_session: Sess
         intake_method="DROP_OFF",
         return_method="SELF_PICKUP",
         total_amount=40000,
-        estimated_completion_at=datetime.now(timezone.utc) + timedelta(days=2),
+        estimated_completion_at=datetime.now(UTC) + timedelta(days=2),
         version=1,
     )
     db_session.add_all([biz, staff_user, cust, order])
