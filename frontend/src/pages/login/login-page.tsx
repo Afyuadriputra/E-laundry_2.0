@@ -11,6 +11,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const { login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -59,7 +60,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
 
         {/* Error Alert */}
         {errorMsg && (
-          <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3">
+          <div role="alert" className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
             <div className="leading-snug">{errorMsg}</div>
           </div>
@@ -68,7 +69,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            <label htmlFor="username" className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
               Username
             </label>
             <div className="relative">
@@ -76,6 +77,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 <User className="w-5 h-5" />
               </div>
               <input
+                id="username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -88,7 +90,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
               Password
             </label>
             <div className="relative">
@@ -96,14 +98,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 <Lock className="w-5 h-5" />
               </div>
               <input
-                type="password"
+                id="password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan password"
                 disabled={isSubmitting}
                 autoComplete="current-password"
-                className="w-full min-h-[44px] pl-11 pr-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700 disabled:bg-slate-100 disabled:cursor-not-allowed transition-colors"
+                className="w-full min-h-[44px] pl-11 pr-20 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700 disabled:bg-slate-100 disabled:cursor-not-allowed transition-colors"
               />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword} className="absolute right-1 top-0 min-h-[44px] px-3 text-sm font-semibold text-teal-700">{showPassword ? "Sembunyikan" : "Lihat"}</button>
             </div>
           </div>
 
@@ -115,10 +119,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>Memproses autentikasi...</span>
+                <span>Sedang masuk...</span>
               </>
             ) : (
-              <span>Masuk Sekarang</span>
+              <span>Masuk</span>
             )}
           </button>
         </form>
@@ -126,7 +130,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
         {/* Security Notice */}
         <div className="mt-8 pt-6 border-t border-slate-100 text-center">
           <p className="text-xs text-slate-400">
-            Akses internal terlindungi enkripsi Argon2id dan sesi bertoken aman.
+            Gunakan akun yang diberikan pengelola laundry.
           </p>
         </div>
       </div>
