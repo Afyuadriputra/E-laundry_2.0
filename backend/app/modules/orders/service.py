@@ -2,14 +2,16 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ConflictException, NotFoundException, ValidationException
 from app.modules.audit.service import AuditService
+from app.modules.businesses.service import BusinessService
 from app.modules.customers.models import Customer
 from app.modules.customers.schemas import CustomerCreate
 from app.modules.customers.service import CustomerService
+from app.modules.idempotency.service import IdempotencyService
 from app.modules.orders.domain.invariants import validate_completion_time
 from app.modules.orders.domain.pricing import PricingEngine
 from app.modules.orders.domain.state_machine import OperationalStatus, OrderStateMachine
@@ -28,6 +30,12 @@ class OrderService:
         """Enforces DEC-03: Sequential daily code ORD-YYYYMMDD-XXXX."""
         date_str = datetime.now(UTC).strftime("%Y%m%d")
         prefix = f"ORD-{date_str}-"
+
+        if db.bind and db.bind.dialect.name == "postgresql":
+            db.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
+                {"lock_key": f"ord:{business_id}:{date_str}"},
+            )
 
         # Query highest order number for today's date within this business
         query = select(func.max(Order.order_number)).where(
@@ -53,7 +61,21 @@ class OrderService:
         business_id: uuid.UUID,
         user_id: uuid.UUID,
         data: OrderCreate,
+        idempotency_key: str | None = None,
     ) -> Order:
+        idem_record = None
+        if idempotency_key:
+            idem_record, is_fresh = IdempotencyService.acquire(
+                db,
+                scope_key=str(business_id),
+                operation="CREATE_ORDER",
+                idempotency_key=idempotency_key,
+                payload=data.model_dump(mode="json"),
+            )
+            if not is_fresh and idem_record and idem_record.response_reference:
+                existing_order_id = uuid.UUID(idem_record.response_reference)
+                return cls.get_by_id(db, business_id, existing_order_id)
+
         # 1. Resolve customer
         if data.customer_id:
             customer = CustomerService.get_by_id(db, business_id, data.customer_id)
@@ -97,7 +119,8 @@ class OrderService:
                     f"Layanan '{s.name}' sedang tidak aktif dan tidak dapat dipilih."
                 )
 
-        # 3. Calculate pricing using Python Decimal engine
+        # 3. Calculate pricing using Python Decimal engine + BusinessSettings
+        biz_settings = BusinessService.get_settings(db, business_id)
         pricing_inputs: list[tuple[str, Decimal, int]] = []
         for item_in in data.items:
             srv = services_map[item_in.service_id]
@@ -107,6 +130,8 @@ class OrderService:
             items=pricing_inputs,
             extra_charge_amount=data.extra_charge_amount,
             delivery_fee_amount=data.delivery_fee_amount,
+            weight_precision=biz_settings.weight_precision,
+            rounding_mode=biz_settings.weight_rounding_mode,
         )
 
         # 4. Determine estimated completion time
@@ -115,8 +140,11 @@ class OrderService:
             validate_completion_time(data.estimated_completion_at)
             est_completion = data.estimated_completion_at
         else:
-            # Default to max service estimated hours or standard 24 hours
-            max_hours = max((s.estimated_hours or 24 for s in services_map.values()), default=24)
+            default_hours = biz_settings.default_completion_hours or 48
+            max_hours = max(
+                (s.estimated_hours or default_hours for s in services_map.values()),
+                default=default_hours,
+            )
             est_completion = now + timedelta(hours=max_hours)
 
         # 5. Generate daily sequential order code
@@ -182,6 +210,14 @@ class OrderService:
             created_by=user_id,
         )
         db.add(tracking_record)
+
+        if idem_record:
+            IdempotencyService.complete(
+                db,
+                idem_record.id,
+                status_code=200,
+                response_body=str(order.id),
+            )
 
         db.commit()
         db.refresh(order)
@@ -259,9 +295,18 @@ class OrderService:
         order_id: uuid.UUID,
         request: OrderStatusTransitionRequest,
     ) -> Order:
+        # Lock Order row first so concurrent transitions serialize atomically in PostgreSQL
+        locked_order = db.scalar(
+            select(Order)
+            .where(Order.id == order_id, Order.business_id == business_id)
+            .with_for_update()
+        )
+        if not locked_order:
+            raise NotFoundException(f"Pesanan dengan ID '{order_id}' tidak ditemukan.")
+
         order = cls.get_by_id(db, business_id, order_id)
 
-        # M2-13: Optimistic concurrency locking check
+        # M2-13: Optimistic concurrency locking check (atomic under row lock)
         if order.version != request.expected_version:
             raise ConflictException(
                 code="VERSION_CONFLICT",
