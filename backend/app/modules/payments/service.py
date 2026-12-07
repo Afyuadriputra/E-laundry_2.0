@@ -116,7 +116,7 @@ class PaymentService:
                 IdempotencyService.fail(db, idem_record.id)
             raise OverpaymentNotAllowedError(payload.amount, balance.remaining_amount)
 
-        # 6. Create Payment Record
+        # 6. Create Payment Record and complete IdempotencyRecord in ONE atomic commit
         now = datetime.now(UTC)
         payment = Payment(
             id=uuid.uuid4(),
@@ -131,12 +131,10 @@ class PaymentService:
             created_at=now,
         )
         db.add(payment)
-        db.commit()
-        db.refresh(payment)
+        db.flush()
 
         result = cls._map_payment_to_read(payment)
 
-        # Complete idempotency record
         if idem_record:
             IdempotencyService.complete(
                 db,
@@ -144,8 +142,8 @@ class PaymentService:
                 status_code=200,
                 response_body=result.model_dump_json(),
             )
-            db.commit()
 
+        db.commit()
         return result
 
     @classmethod
