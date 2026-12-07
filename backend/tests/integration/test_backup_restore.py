@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import uuid
+
 import pytest
 from sqlalchemy import create_engine, text
 
@@ -77,7 +78,7 @@ def test_at_30_database_backup_and_restore_consistency(pg_tools):
             conn.execute(text(f"CREATE DATABASE {RESTORE_TEST_DB};"))
 
         # 3. Restore dump into RESTORE_TEST_DB via psql
-        with open(dump_path, "r", encoding="utf-8", errors="replace") as dump_in:
+        with open(dump_path, encoding="utf-8", errors="replace") as dump_in:
             restore_cmd = [
                 pg_tools["psql"],
                 "-h", PG_HOST,
