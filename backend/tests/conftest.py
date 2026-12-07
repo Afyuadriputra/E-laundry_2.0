@@ -69,3 +69,16 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+# Expose M2 PostgreSQL & Auth fixtures without altering legacy SQLite fixtures above
+from tests.fixtures.auth_clients import (  # noqa: E402, F401
+    live_e2e_backend,
+    pg_role_clients,
+)
+from tests.fixtures.postgres import (  # noqa: E402, F401
+    pg_app_client,
+    pg_concurrent_session_factory,
+    pg_seq_session,
+    pg_test_engine,
+)
