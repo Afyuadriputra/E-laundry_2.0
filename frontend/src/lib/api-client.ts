@@ -60,11 +60,31 @@ export async function apiClient<T>(endpoint: string, options: RequestInit = {}):
     }
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError(408, {
+        error: {
+          code: 'REQUEST_TIMEOUT',
+          message: 'Permintaan ke server melebihi batas waktu. Periksa koneksi Anda lalu coba lagi.',
+        },
+        request_id: '',
+      });
+    }
+    throw new ApiError(0, {
+      error: {
+        code: 'NETWORK_ERROR',
+        message: 'Gagal terhubung ke server. Periksa koneksi internet Anda.',
+      },
+      request_id: '',
+    });
+  }
 
   if (!response.ok) {
     let errorData: ApiErrorResponse;
