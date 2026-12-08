@@ -100,6 +100,13 @@ class UserService:
             if not user.is_active:
                 AuthService.revoke_all_user_sessions(db, user.id)
 
+        AuditService.record(
+            db=db,
+            action="USER_UPDATED",
+            resource_type="user",
+            resource_id=user.id,
+            after_data={"username": user.username, "role": user.role, "is_active": user.is_active},
+        )
         db.commit()
         db.refresh(user)
         return user
