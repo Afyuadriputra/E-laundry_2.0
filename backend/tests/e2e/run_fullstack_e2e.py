@@ -12,10 +12,11 @@ from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+
+from alembic import command
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 ROOT_DIR = BACKEND_DIR.parent
@@ -248,8 +249,12 @@ def main() -> int:
     )
 
     vite_cmd = "npx.cmd" if os.name == "nt" else "npx"
+    npm_cmd = "npm.cmd" if os.name == "nt" else "npm"
+    print("[M8.9/M9] Building production frontend bundle for preview server...")
+    subprocess.run([npm_cmd, "run", "build"], cwd=str(FRONTEND_DIR), env=frontend_env, check=True)
+
     vite_proc = subprocess.Popen(
-        [vite_cmd, "vite", "--host", "127.0.0.1", "--port", "5174", "--strictPort"],
+        [vite_cmd, "vite", "preview", "--host", "127.0.0.1", "--port", "5174", "--strictPort"],
         cwd=str(FRONTEND_DIR),
         env=frontend_env,
         stdout=subprocess.PIPE,
