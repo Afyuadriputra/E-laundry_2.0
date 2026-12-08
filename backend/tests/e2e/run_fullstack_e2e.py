@@ -267,12 +267,26 @@ def main() -> int:
         print("[M8.9] Backend (8009) and Frontend (5174) are UP. Running Playwright...")
 
         pw_cmd = "npx.cmd" if os.name == "nt" else "npx"
-        result = subprocess.run(
+        res1 = subprocess.run(
             [
                 pw_cmd,
                 "playwright",
                 "test",
                 "e2e/m8-fullstack-e2e.spec.ts",
+                "--config=playwright.fullstack.config.ts",
+                "--reporter=list",
+            ],
+            cwd=str(FRONTEND_DIR),
+            env=frontend_env,
+        )
+        if res1.returncode != 0:
+            return res1.returncode
+        result = subprocess.run(
+            [
+                pw_cmd,
+                "playwright",
+                "test",
+                "e2e/m11-tracking-e2e.spec.ts",
                 "--config=playwright.fullstack.config.ts",
                 "--reporter=list",
             ],
