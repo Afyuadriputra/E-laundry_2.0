@@ -474,9 +474,14 @@ def test_it_trk_01_token_rotation_revokes_previous_active_token(pg_seq_session: 
     cust = create_customer(pg_seq_session, biz.id)
     order = create_order(pg_seq_session, biz.id, cust.id, cashier.id)
 
+    # Read/get_or_create is idempotent and does not revoke or proliferate tokens
     t1, raw1 = TrackingService.get_or_create_order_token(pg_seq_session, order.id, cashier.id)
-    t2, raw2 = TrackingService.get_or_create_order_token(pg_seq_session, order.id, cashier.id)
+    t1_again, raw1_again = TrackingService.get_or_create_order_token(pg_seq_session, order.id, cashier.id)
+    assert t1.id == t1_again.id
+    assert raw1 == raw1_again
 
+    # Explicit rotation revokes t1 and issues t2
+    t2, raw2 = TrackingService.rotate_order_token(pg_seq_session, order.id, cashier.id)
     assert t1.id != t2.id
     assert raw1 != raw2
     active_count = pg_seq_session.query(TrackingToken).filter(
