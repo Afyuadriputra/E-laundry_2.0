@@ -10,6 +10,7 @@ import type {
 } from '../../types/pickup-delivery';
 import type { UserSummary } from '../../types/auth';
 import type { LaundryService } from '../../types/services';
+import type { OrderListItem } from '../../types/orders';
 import {
   Truck,
   Package,
@@ -47,6 +48,7 @@ export const DeliveryPage: React.FC = () => {
   // Aux state (Couriers and Services)
   const [couriers, setCouriers] = useState<UserSummary[]>([]);
   const [services, setServices] = useState<LaundryService[]>([]);
+  const [deliverableOrders, setDeliverableOrders] = useState<OrderListItem[]>([]);
 
   // Common UI state
   const [isLoading, setIsLoading] = useState(true);
@@ -99,6 +101,7 @@ export const DeliveryPage: React.FC = () => {
 
   // 6. Create Delivery Task Modal (Cashier)
   const [createTaskModal, setCreateTaskModal] = useState(false);
+  const [newTaskOrderId, setNewTaskOrderId] = useState('');
   const [newTaskRecipient, setNewTaskRecipient] = useState('');
   const [newTaskPhone, setNewTaskPhone] = useState('');
   const [newTaskAddress, setNewTaskAddress] = useState('');
@@ -115,16 +118,22 @@ export const DeliveryPage: React.FC = () => {
         const myTasks = await pickupDeliveryApi.listMyTasks();
         setCourierTasks(myTasks);
       } else {
-        const [pickupList, taskList, userList, serviceList] = await Promise.all([
+        const [pickupList, taskList, userList, serviceList, orderList] = await Promise.all([
           pickupDeliveryApi.listPickupRequests(),
           pickupDeliveryApi.listDeliveryTasks(),
           apiClient<ApiResponse<UserSummary[]>>('/users').catch(() => ({ data: [] })),
           apiClient<ApiResponse<LaundryService[]>>('/services').catch(() => ({ data: [] })),
+          apiClient<ApiResponse<OrderListItem[]>>('/orders?limit=100').catch(() => ({ data: [] })),
         ]);
         setPickups(pickupList);
         setAllTasks(taskList);
         setCouriers(userList.data.filter((u) => u.role === 'COURIER' && u.is_active));
         setServices(serviceList.data.filter((s) => s.is_active));
+        const activeOrders = orderList.data.filter((o) => !['COMPLETED', 'CANCELLED'].includes(o.operational_status));
+        setDeliverableOrders(activeOrders);
+        if (activeOrders.length > 0) {
+          setNewTaskOrderId((prev) => prev || activeOrders[0].id);
+        }
         if (serviceList.data.length > 0) {
           setConvertServiceId((prev) => prev || serviceList.data[0].id);
         }
@@ -148,17 +157,23 @@ export const DeliveryPage: React.FC = () => {
           const myTasks = await pickupDeliveryApi.listMyTasks();
           if (!ignore) setCourierTasks(myTasks);
         } else {
-          const [pickupList, taskList, userList, serviceList] = await Promise.all([
+          const [pickupList, taskList, userList, serviceList, orderList] = await Promise.all([
             pickupDeliveryApi.listPickupRequests(),
             pickupDeliveryApi.listDeliveryTasks(),
             apiClient<ApiResponse<UserSummary[]>>('/users').catch(() => ({ data: [] })),
             apiClient<ApiResponse<LaundryService[]>>('/services').catch(() => ({ data: [] })),
+            apiClient<ApiResponse<OrderListItem[]>>('/orders?limit=100').catch(() => ({ data: [] })),
           ]);
           if (!ignore) {
             setPickups(pickupList);
             setAllTasks(taskList);
             setCouriers(userList.data.filter((u) => u.role === 'COURIER' && u.is_active));
             setServices(serviceList.data.filter((s) => s.is_active));
+            const activeOrders = orderList.data.filter((o) => !['COMPLETED', 'CANCELLED'].includes(o.operational_status));
+            setDeliverableOrders(activeOrders);
+            if (activeOrders.length > 0) {
+              setNewTaskOrderId((prev) => prev || activeOrders[0].id);
+            }
             if (serviceList.data.length > 0) {
               setConvertServiceId((prev) => prev || serviceList.data[0].id);
             }
@@ -195,6 +210,8 @@ export const DeliveryPage: React.FC = () => {
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">Kurir Ditugaskan</span>;
       case 'PICKED_UP':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Sudah Dijemput</span>;
+      case 'AT_LAUNDRY':
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300">Tiba di Laundry</span>;
       case 'CONVERTED':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">Pesanan Dibuat</span>;
       case 'REJECTED':
@@ -360,6 +377,7 @@ export const DeliveryPage: React.FC = () => {
     try {
       await pickupDeliveryApi.createDeliveryTask({
         task_type: 'DELIVERY',
+        order_id: newTaskOrderId || undefined,
         recipient_name: newTaskRecipient,
         destination_phone: newTaskPhone,
         destination_address: newTaskAddress,
@@ -678,6 +696,7 @@ export const DeliveryPage: React.FC = () => {
                     <option value="REQUESTED">Menunggu Konfirmasi (REQUESTED)</option>
                     <option value="ASSIGNED">Kurir Ditugaskan (ASSIGNED)</option>
                     <option value="PICKED_UP">Sudah Dijemput (PICKED_UP)</option>
+                    <option value="AT_LAUNDRY">Tiba di Laundry (AT_LAUNDRY)</option>
                     <option value="CONVERTED">Dikonversi Pesanan (CONVERTED)</option>
                     <option value="CANCELLED">Dibatalkan</option>
                   </select>
@@ -765,7 +784,7 @@ export const DeliveryPage: React.FC = () => {
                             </>
                           )}
 
-                          {pickup.status === 'PICKED_UP' && (
+                          {(pickup.status === 'PICKED_UP' || pickup.status === 'AT_LAUNDRY') && (
                             <button
                               onClick={() => openConvertModal(pickup)}
                               className="inline-flex items-center gap-1 px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs cursor-pointer"
@@ -1332,6 +1351,33 @@ export const DeliveryPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreateTask} noValidate className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Pesanan (Order) <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  required
+                  value={newTaskOrderId}
+                  onChange={(e) => {
+                    const ordId = e.target.value;
+                    setNewTaskOrderId(ordId);
+                    const ord = deliverableOrders.find((o) => o.id === ordId);
+                    if (ord) {
+                      if (!newTaskRecipient) setNewTaskRecipient(ord.customer_name);
+                      if (!newTaskPhone) setNewTaskPhone(ord.customer_phone);
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
+                >
+                  <option value="">-- Pilih Pesanan --</option>
+                  {deliverableOrders.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.order_number} - {o.customer_name} ({o.operational_status})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Nama Penerima
