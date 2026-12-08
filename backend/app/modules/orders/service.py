@@ -87,7 +87,7 @@ class OrderService:
                 address=data.new_customer_address,
             )
             existing = CustomerService.find_by_phone(db, business_id, customer_in.phone_e164)
-            if existing:
+            if existing and existing.full_name.strip().lower() == customer_in.full_name.strip().lower():
                 customer = existing
             else:
                 customer = CustomerService.create_customer(db, business_id, customer_in)
@@ -121,6 +121,8 @@ class OrderService:
 
         # 3. Calculate pricing using Python Decimal engine + BusinessSettings
         biz_settings = BusinessService.get_settings(db, business_id)
+        if data.return_method == "HOME_DELIVERY" and not biz_settings.delivery_enabled:
+            raise ValidationException("Layanan pengantaran (delivery) sedang dinonaktifkan oleh pengelola outlet.")
         pricing_inputs: list[tuple[str, Decimal, int]] = []
         for item_in in data.items:
             srv = services_map[item_in.service_id]
