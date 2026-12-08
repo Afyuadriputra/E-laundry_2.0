@@ -6,8 +6,10 @@ import type {
 } from '../types/tracking';
 
 export const trackingApi = {
-  getTrackingData: async (token: string): Promise<PublicTrackingRead> => {
-    const res = await apiClient<ApiResponse<PublicTrackingRead>>(`/tracking/${token}`);
+  getTrackingData: async (token: string, signal?: AbortSignal): Promise<PublicTrackingRead> => {
+    const res = await apiClient<ApiResponse<PublicTrackingRead>>(`/tracking/${token}`, {
+      signal,
+    });
     return res.data;
   },
 
