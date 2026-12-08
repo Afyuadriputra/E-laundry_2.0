@@ -3,6 +3,7 @@ export type PickupStatus =
   | 'CONFIRMED'
   | 'ASSIGNED'
   | 'PICKED_UP'
+  | 'AT_LAUNDRY'
   | 'CONVERTED'
   | 'CANCELLED'
   | 'REJECTED';
