@@ -1,4 +1,6 @@
+import base64
 import hashlib
+import hmac
 import re
 import secrets
 import uuid
@@ -6,15 +8,16 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.exceptions import (
     ForbiddenException,
     GoneException,
     NotFoundException,
-    ValidationException,
 )
 from app.modules.orders.models import Order
 from app.modules.payments.domain.balance import calculate_payment_balance
 from app.modules.payments.models import Payment
+from app.modules.pickup_delivery.models import PickupRequest
 from app.modules.tracking.models import TrackingToken
 from app.modules.tracking.schemas import (
     BusinessContact,
@@ -35,6 +38,16 @@ STATUS_LABELS: dict[str, str] = {
     "READY": "Siap Diambil / Diantar",
     "COMPLETED": "Pesanan Selesai",
     "CANCELLED": "Pesanan Dibatalkan",
+}
+
+PICKUP_STATUS_LABELS: dict[str, str] = {
+    "REQUESTED": "Menunggu Konfirmasi",
+    "CONFIRMED": "Penjemputan Dikonfirmasi",
+    "ASSIGNED": "Kurir Sedang Ditugaskan",
+    "PICKED_UP": "Cucian Sudah Dijemput",
+    "CONVERTED": "Pesanan Resmi Dibuat",
+    "CANCELLED": "Permintaan Dibatalkan",
+    "REJECTED": "Permintaan Ditolak",
 }
 
 
@@ -69,6 +82,16 @@ def mask_phone_number(phone: str | None) -> str:
 
 class TrackingService:
     @staticmethod
+    def _derive_token_for_id(token_id: uuid.UUID) -> str:
+        """Derive a 256-bit unguessable URL-safe token bound to token_id via server HMAC secret."""
+        digest = hmac.new(
+            settings.SESSION_SECRET.encode("utf-8"),
+            f"elaundry:tracking:{token_id}".encode(),
+            hashlib.sha256,
+        ).digest()
+        return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+
+    @staticmethod
     def generate_token_pair() -> tuple[str, str]:
         """Generate a random 256-bit URL-safe token and its SHA-256 hash."""
         raw_token = secrets.token_urlsafe(32)
@@ -83,10 +106,13 @@ class TrackingService:
         ttl_days: int = 90,
     ) -> tuple[TrackingToken, str]:
         """Generate and persist a tracking token for an order. Returns (model, raw_token)."""
-        raw_token, token_hash = TrackingService.generate_token_pair()
+        token_id = uuid.uuid4()
+        raw_token = TrackingService._derive_token_for_id(token_id)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
         expires_at = datetime.now(UTC) + timedelta(days=ttl_days)
 
         token_record = TrackingToken(
+            id=token_id,
             order_id=order_id,
             pickup_request_id=None,
             token_hash=token_hash,
@@ -105,8 +131,8 @@ class TrackingService:
         created_by: uuid.UUID | None = None,
     ) -> tuple[TrackingToken, str]:
         """
-        Retrieve an existing active tracking token for an order, or generate a new one.
-        Note: When generating fresh, raw token is available.
+        Return the existing active tracking token for an order without revoking it or
+        creating duplicate rows. Issues a new derived token only if none is active.
         """
         now = datetime.now(UTC)
         existing = (
@@ -116,11 +142,38 @@ class TrackingService:
                 TrackingToken.revoked_at.is_(None),
                 TrackingToken.expires_at > now,
             )
+            .order_by(TrackingToken.created_at.desc())
             .first()
         )
         if existing:
-            # Revoke previous active token on rotation to prevent unbounded token proliferation
+            candidate_raw = TrackingService._derive_token_for_id(existing.id)
+            candidate_hash = hashlib.sha256(candidate_raw.encode("utf-8")).hexdigest()
+            if hmac.compare_digest(candidate_hash, existing.token_hash):
+                return existing, candidate_raw
+            # Legacy non-derived token cannot be recovered from one-way hash; rotate cleanly.
             existing.revoked_at = now
+            db.flush()
+        return TrackingService.create_order_tracking_token(db, order_id, created_by)
+
+    @staticmethod
+    def rotate_order_token(
+        db: Session,
+        order_id: uuid.UUID,
+        created_by: uuid.UUID | None = None,
+    ) -> tuple[TrackingToken, str]:
+        """Explicitly revoke all active tracking tokens for an order and issue a fresh token."""
+        now = datetime.now(UTC)
+        active_tokens = (
+            db.query(TrackingToken)
+            .filter(
+                TrackingToken.order_id == order_id,
+                TrackingToken.revoked_at.is_(None),
+            )
+            .all()
+        )
+        for tok in active_tokens:
+            tok.revoked_at = now
+        if active_tokens:
             db.flush()
         return TrackingService.create_order_tracking_token(db, order_id, created_by)
 
@@ -160,18 +213,77 @@ class TrackingService:
     def get_public_tracking_data(db: Session, raw_token: str) -> PublicTrackingRead:
         """
         Build the strict allowlist PublicTrackingRead response model for customer access.
+        Supports both ORDER tokens and PICKUP_REQUEST tokens (with seamless continuity once converted).
         """
         token_record = TrackingService.resolve_tracking_token(db, raw_token)
 
         if not token_record.order_id:
-            # Pickup request handling (Milestone 5)
-            raise ValidationException(message="Tracking pickup request belum didukung pada tahap ini.")
+            if not token_record.pickup_request_id:
+                raise NotFoundException(message="Data tracking tidak ditemukan.")
+
+            converted_order = (
+                db.query(Order)
+                .filter(Order.pickup_request_id == token_record.pickup_request_id)
+                .first()
+            )
+            if converted_order:
+                return TrackingService._build_order_tracking_read(db, converted_order)
+
+            pickup = (
+                db.query(PickupRequest)
+                .filter(PickupRequest.id == token_record.pickup_request_id)
+                .first()
+            )
+            if not pickup:
+                raise NotFoundException(message="Permintaan penjemputan tidak ditemukan.")
+
+            business = pickup.business
+            clean_phone = re.sub(r"[^\d]", "", business.phone_e164) if business and business.phone_e164 else ""
+            wa_text = f"Halo {business.name if business else 'Laundry'}, saya ingin menanyakan penjemputan {pickup.request_number}."
+            from urllib.parse import quote
+            wa_url = f"https://wa.me/{clean_phone}?text={quote(wa_text)}"
+
+            created_at = pickup.created_at
+            if created_at.tzinfo is None:
+                created_at = created_at.replace(tzinfo=UTC)
+
+            return PublicTrackingRead(
+                tracking_type="PICKUP_REQUEST",
+                order_number=pickup.request_number,
+                current_status=pickup.status,
+                status_label=PICKUP_STATUS_LABELS.get(pickup.status, pickup.status),
+                can_cancel=False,
+                created_at=created_at,
+                estimated_completion_at=pickup.confirmed_end_at,
+                customer_name_masked=mask_customer_name(pickup.requester_name),
+                customer_phone_masked=mask_phone_number(pickup.phone_e164),
+                service_summary=[],
+                financial_summary=FinancialSummary(
+                    total_amount=0,
+                    paid_amount=0,
+                    remaining_amount=0,
+                    payment_status="UNPAID",
+                ),
+                timeline=[],
+                business_contact=BusinessContact(
+                    name=business.name if business else "E-Laundry",
+                    phone=business.phone_e164 if business else "",
+                    address=business.address if business else "",
+                    whatsapp_url=wa_url,
+                ),
+                intake_method="COURIER_PICKUP",
+                return_method=None,
+            )
 
         order: Order | None = (
             db.query(Order).filter(Order.id == token_record.order_id).first()
         )
         if not order:
             raise NotFoundException(message="Pesanan terkait tracking tidak ditemukan.")
+        return TrackingService._build_order_tracking_read(db, order)
+
+    @staticmethod
+    def _build_order_tracking_read(db: Session, order: Order) -> PublicTrackingRead:
 
         # Financial balance calculation
         payments = db.query(Payment).filter(Payment.order_id == order.id).all()
