@@ -5,6 +5,7 @@ from datetime import date
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import NotFoundException
+from app.modules.audit.service import AuditService
 from app.modules.expenses.models import Expense
 from app.modules.expenses.schemas import ExpenseCreate, ExpenseRead, ExpenseUpdate
 
@@ -74,6 +75,13 @@ class ExpenseService:
             created_by=user_id,
         )
         db.add(expense)
+        AuditService.record(
+            db=db,
+            action="EXPENSE_UPDATED",
+            resource_type="expense",
+            resource_id=expense.id,
+            after_data={"category": expense.category, "amount": expense.amount},
+        )
         db.commit()
         db.refresh(expense)
         return cls._map_to_read(expense)
@@ -120,6 +128,13 @@ class ExpenseService:
         if payload.description is not None:
             expense.description = payload.description
 
+        AuditService.record(
+            db=db,
+            action="EXPENSE_UPDATED",
+            resource_type="expense",
+            resource_id=expense.id,
+            after_data={"category": expense.category, "amount": expense.amount},
+        )
         db.commit()
         db.refresh(expense)
         return cls._map_to_read(expense)
@@ -138,5 +153,12 @@ class ExpenseService:
         )
         if not expense:
             raise NotFoundException(message="Pengeluaran tidak ditemukan.")
+        AuditService.record(
+            db=db,
+            action="EXPENSE_DELETED",
+            resource_type="expense",
+            resource_id=expense.id,
+            before_data={"category": expense.category, "amount": expense.amount},
+        )
         db.delete(expense)
         db.commit()
