@@ -146,6 +146,17 @@ test.describe.serial('M8.9 Real Full-Stack E2E (React -> FastAPI -> PostgreSQL l
     expect(match).not.toBeNull();
     trackingUrlPath = `/track/${match![1]}`;
 
+    // M9-TRK-12: Hit /html and /thermal endpoints, then verify original tracking link stays 200 OK
+    const [htmlStatus, thermalStatus] = await page.evaluate(async (ordNum) => {
+      const ordersRes = await (await fetch('/api/v1/orders', { credentials: 'include' })).json();
+      const target = ordersRes.data.find((o: { order_number: string }) => o.order_number === ordNum);
+      const htmlR = await fetch(`/api/v1/invoices/${target.id}/html`, { credentials: 'include' });
+      const thermR = await fetch(`/api/v1/invoices/${target.id}/thermal`, { credentials: 'include' });
+      return [htmlR.status, thermR.status];
+    }, createdOrderNumber);
+    expect(htmlStatus).toBe(200);
+    expect(thermalStatus).toBe(200);
+
     const pubPage = await context.newPage();
     await pubPage.goto(trackingUrlPath);
     await expect(pubPage.getByText(createdOrderNumber)).toBeVisible({ timeout: 10000 });
@@ -199,7 +210,7 @@ test.describe.serial('M8.9 Real Full-Stack E2E (React -> FastAPI -> PostgreSQL l
     await ctx2.close();
   });
 
-  test('FS-E2E-08 & FS-E2E-09: Public Pickup -> Confirm & Courier -> Convert to Order -> Delivery Reschedule', async ({ page, context }) => {
+  test('FS-E2E-08 & M9-TRK-11: Public Pickup -> Confirm & Courier -> Courier Pickup -> Convert to Order -> Tracking Continuity', async ({ page, context }) => {
     // Public user submits pickup request at /pickup
     const pub = await context.newPage();
     await pub.goto('/pickup');
@@ -208,7 +219,12 @@ test.describe.serial('M8.9 Real Full-Stack E2E (React -> FastAPI -> PostgreSQL l
     await pub.locator('#pickup-address').fill('Jl. Melati No. 12');
     await pub.getByRole('button', { name: /Kirim Permintaan Penjemputan/i }).click();
     await expect(pub.getByText('Permintaan Jemput Diterima')).toBeVisible({ timeout: 10000 });
-    await pub.close();
+    const pickupTrackHref = await pub.getByRole('link', { name: /Pantau Status Penjemputan/i }).getAttribute('href');
+    expect(pickupTrackHref).toMatch(/^\/track\//);
+
+    // Pre-conversion public tracking works!
+    await pub.goto(pickupTrackHref!);
+    await expect(pub.getByText('Menunggu Konfirmasi').first()).toBeVisible({ timeout: 10000 });
 
     // Owner confirms pickup & assigns courier
     await loginAs(page, 'owner_m8', 'Owner123!');
@@ -217,10 +233,98 @@ test.describe.serial('M8.9 Real Full-Stack E2E (React -> FastAPI -> PostgreSQL l
     await page.getByRole('button', { name: /Konfirmasi & Kurir/i }).first().click();
     await page.getByRole('button', { name: /Konfirmasi & Kirim Kurir/i }).click();
     await expect(page.getByText(/kurir berhasil ditugaskan/i)).toBeVisible();
+    await logout(page);
 
-    // Switch to Tasks tab, verify task exists
+    // Courier completes pickup task (ASSIGNED -> EN_ROUTE -> ARRIVED -> COMPLETED)
+    await loginAs(page, 'kurir_m8', 'Kurir123!');
+    await page.locator('aside nav button:has-text("Antar-Jemput")').click();
+    await page.getByRole('button', { name: /Mulai Jalan/i }).first().click();
+    await page.getByRole('button', { name: /Tiba di Lokasi/i }).first().click();
+    await page.getByRole('button', { name: /Selesai Dijemput/i }).first().click();
+    await expect(page.getByText(/Status tugas berhasil diubah ke: COMPLETED/i)).toBeVisible();
+    await logout(page);
+
+    // Owner converts picked-up request to official Order (DEC-10)
+    await loginAs(page, 'owner_m8', 'Owner123!');
+    await page.locator('aside nav button:has-text("Antar-Jemput")').click();
+    await page.getByRole('button', { name: /Konversi ke Pesanan/i }).first().click();
+    await page.getByRole('button', { name: /Buat Pesanan Laundry/i }).click();
+    await expect(page.getByText(/Pesanan resmi berhasil dibuat/i)).toBeVisible();
+
+    // Original pickup tracking link now seamlessly tracks the converted ORDER!
+    await pub.goto(pickupTrackHref!);
+    await expect(pub.getByText('Diterima Kasir').first()).toBeVisible({ timeout: 10000 });
+    await pub.close();
+  });
+
+  test('FS-E2E-09: Complete Delivery Lifecycle (Paid READY Order -> Create Task -> Failed -> Admin Reschedule -> Courier Complete)', async ({ page }) => {
+    // Create a paid READY order for delivery
+    await loginAs(page, 'owner_m8', 'Owner123!');
+    await page.locator('aside nav button:has-text("Pesanan")').click();
+    await page.getByRole('button', { name: 'Buat Pesanan Baru' }).click();
+    await page.locator('select').first().selectOption({ index: 1 });
+    const svcSel = page.locator('select').nth(1);
+    const kiloVal = await svcSel.locator('option:has-text("Cuci Komplit Kiloan")').getAttribute('value');
+    await svcSel.selectOption(kiloVal!);
+    await page.getByRole('button', { name: 'Simpan & Buat Nota' }).click();
+    const delivOrderNum = await page.locator('h2.font-mono').innerText();
+    await page.getByRole('button', { name: 'Catat Pembayaran' }).click();
+    await page.getByRole('button', { name: /Konfirmasi Pembayaran/i }).click();
+    await expect(page.getByText('LUNAS', { exact: true })).toBeVisible();
+    for (const label of [
+      '1. Masukkan ke Antrean (QUEUED)',
+      '2. Mulai Cuci (WASHING)',
+      '3. Masukkan Pengering (DRYING)',
+      '4. Mulai Setrika (IRONING)',
+      '5. Selesai Setrika & Packing (QC_PACKING)',
+      '6. Tandai Siap Serah Terima (READY)',
+    ]) {
+      await page.getByRole('button', { name: label }).click();
+    }
+    await expect(page.getByText('Siap Serah Terima Cucian')).toBeVisible();
+
+    // Create delivery task linked to that READY order
+    await page.locator('aside nav button:has-text("Antar-Jemput")').click();
     await page.getByRole('button', { name: /Semua Tugas Kurir/i }).click();
-    await expect(page.getByText('Ibu Jemput E2E')).toBeVisible();
+    await page.getByRole('button', { name: /Tugas Pengantaran Baru/i }).click();
+    const orderSelect = page.locator('select').nth(1);
+    const optVal = await orderSelect.locator(`option:has-text("${delivOrderNum}")`).getAttribute('value');
+    await orderSelect.selectOption(optVal!);
+    await page.locator('input[placeholder="Misal: Budi Santoso"]').fill('Pelanggan Antar M9');
+    await page.locator('input[placeholder="Misal: 081234567890"]').fill('081233344455');
+    await page.locator('textarea[placeholder*="Jl. Sukajadi"]').fill('Jl. Anggrek No. 99');
+    await page.locator('select').last().selectOption({ index: 1 });
+    await page.getByRole('button', { name: 'Buat Tugas' }).click();
+    await expect(page.getByText('Tugas pengantaran baru berhasil dibuat.')).toBeVisible();
+    await logout(page);
+
+    // Courier marks EN_ROUTE -> ARRIVED -> FAILED
+    await loginAs(page, 'kurir_m8', 'Kurir123!');
+    await page.locator('aside nav button:has-text("Antar-Jemput")').click();
+    await page.getByRole('button', { name: /Mulai Jalan/i }).first().click();
+    await page.getByRole('button', { name: /Tiba di Lokasi/i }).first().click();
+    await page.getByRole('button', { name: /Kendala \/ Gagal/i }).first().click();
+    await page.locator('textarea[placeholder*="Rumah kosong"]').fill('Rumah terkunci saat pengantaran');
+    await page.getByRole('button', { name: 'Kirim Laporan' }).click();
+    await expect(page.getByText(/Status tugas berhasil diubah ke: FAILED/i)).toBeVisible();
+    await logout(page);
+
+    // Owner reschedules FAILED -> ASSIGNED
+    await loginAs(page, 'owner_m8', 'Owner123!');
+    await page.locator('aside nav button:has-text("Antar-Jemput")').click();
+    await page.getByRole('button', { name: /Semua Tugas Kurir/i }).click();
+    await page.getByRole('button', { name: /Jadwalkan Ulang/i }).first().click();
+    await expect(page.getByText(/Status tugas berhasil diubah ke: ASSIGNED/i)).toBeVisible();
+    await logout(page);
+
+    // Courier completes rescheduled delivery
+    await loginAs(page, 'kurir_m8', 'Kurir123!');
+    await page.locator('aside nav button:has-text("Antar-Jemput")').click();
+    await page.getByRole('button', { name: /Mulai Jalan/i }).first().click();
+    await page.getByRole('button', { name: /Tiba di Lokasi/i }).first().click();
+    await page.getByRole('button', { name: /Serahkan ke Pelanggan/i }).first().click();
+    await page.getByRole('button', { name: /Konfirmasi Selesai/i }).click();
+    await expect(page.getByText(/Status tugas berhasil diubah ke: COMPLETED/i)).toBeVisible();
   });
 
   test('FS-E2E-11, FS-E2E-13 & FS-E2E-14: Business Settings, Expenses, Reports & Invalid Form Recovery', async ({ page }) => {
@@ -245,19 +349,38 @@ test.describe.serial('M8.9 Real Full-Stack E2E (React -> FastAPI -> PostgreSQL l
     await expect(page.getByText(/15\.000/).first()).toBeVisible();
   });
 
-  test('FS-E2E-06 & M8.10: Idempotency-Key Header Sent & All 8 Responsive Viewports Have Zero Horizontal Overflow', async ({ page }) => {
+  test('FS-E2E-06, FS-E2E-14 & M9.5: Controlled Network Abort -> Safe Retry Same Idempotency-Key -> 8 Responsive Viewports', async ({ page }) => {
     await loginAs(page, 'owner_m8', 'Owner123!');
 
-    // Verify Idempotency-Key header is sent on real POST /api/v1/orders
+    // Controlled network interruption on 1st POST /api/v1/orders, then real backend on retry
     await page.locator('aside nav button:has-text("Pesanan")').click();
     await page.getByRole('button', { name: 'Buat Pesanan Baru' }).click();
     await page.locator('select').first().selectOption({ index: 1 });
-    const [req] = await Promise.all([
-      page.waitForRequest((r) => r.url().endsWith('/api/v1/orders') && r.method() === 'POST'),
-      page.getByRole('button', { name: 'Simpan & Buat Nota' }).click(),
-    ]);
-    expect(req.headers()['idempotency-key']).toMatch(/^ord-/);
-    await expect(page.locator('h2.font-mono')).toBeVisible();
+
+    let postAttempts = 0;
+    const seenKeys: string[] = [];
+    await page.route('**/api/v1/orders', async (route) => {
+      if (route.request().method() === 'POST') {
+        postAttempts += 1;
+        seenKeys.push(route.request().headers()['idempotency-key'] || '');
+        if (postAttempts === 1) {
+          await route.abort('timedout');
+          return;
+        }
+      }
+      await route.continue();
+    });
+
+    await page.getByRole('button', { name: 'Simpan & Buat Nota' }).click();
+    await expect(page.getByText(/Gagal terhubung ke server/i)).toBeVisible({ timeout: 10000 });
+
+    await page.getByRole('button', { name: 'Simpan & Buat Nota' }).click();
+    await expect(page.locator('h2.font-mono')).toBeVisible({ timeout: 10000 });
+    await page.unroute('**/api/v1/orders');
+
+    expect(seenKeys).toHaveLength(2);
+    expect(seenKeys[0]).toMatch(/^ord-/);
+    expect(seenKeys[0]).toBe(seenKeys[1]);
 
     // Verify 8 viewports (320, 360, 375, 390, 430, 768, 1024, 1440) without horizontal overflow
     for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
